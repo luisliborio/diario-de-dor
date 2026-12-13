@@ -27,6 +27,7 @@ O código é público, mas os dados não. Nenhum registro de saúde, senha ou ch
 3. **Fechar cadastros:** em *Authentication > Sign In / Providers*, desligue *Allow new users to sign up*.
 4. **Segredos do GitHub:** em *Settings > Secrets and variables > Actions*, crie `SUPABASE_URL` e `SUPABASE_PUBLISHABLE_KEY` (no Supabase: *Project Settings > API Keys* e *Data API*).
 5. **Site:** em *Settings > Pages*, escolha *Source: GitHub Actions*.
+6. **Assinatura do APK:** crie os segredos `ANDROID_KEYSTORE_BASE64` (o arquivo .jks em base64) e `ANDROID_KEYSTORE_PASSWORD`. Guarde o .jks num lugar seguro fora do repositório: sem ele, não dá para atualizar o app instalado.
 
 A cada mudança na branch `main`, o GitHub gera o APK (aba *Actions*) e publica o site. Uma tag `v1.0.0` cria uma versão na página *Releases*, com o APK para instalar.
 

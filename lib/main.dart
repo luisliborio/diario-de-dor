@@ -3,7 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config.dart';
 import 'tema.dart';
-import 'telas/inicio.dart';
+import 'telas/casca.dart';
 import 'telas/login.dart';
 
 Future<void> main() async {
@@ -41,8 +41,9 @@ class PortaDeEntrada extends StatelessWidget {
     final auth = Supabase.instance.client.auth;
     return StreamBuilder<AuthState>(
       stream: auth.onAuthStateChange,
-      builder: (context, _) =>
-          auth.currentSession == null ? const TelaLogin() : const TelaInicio(),
+      builder: (context, _) => auth.currentSession == null
+          ? const TelaLogin()
+          : Casca(key: ValueKey(auth.currentUser?.id)),
     );
   }
 }

@@ -1,0 +1,121 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:sembast/sembast.dart';
+
+import 'registro.dart';
+import 'remoto.dart';
+
+enum EstadoSync { sincronizado, enviando, pendente, semConexao }
+
+/// Guarda os registros no aparelho e sincroniza com o banco online.
+///
+/// Toda alteração é gravada primeiro no aparelho, então o app funciona sem
+/// internet. O envio acontece logo depois, e de novo sempre que o app volta
+/// para a frente. Em conflito, vale a edição mais recente.
+class Diario extends ChangeNotifier {
+  Diario(
+    this._db,
+    this._remoto, {
+    this.espera = const Duration(milliseconds: 1200),
+  });
+
+  final Database _db;
+  final Remoto? _remoto;
+  final Duration espera;
+  final _registros = stringMapStoreFactory.store('registros');
+  final _meta = StoreRef<String, String>('meta');
+
+  final Map<String, Registro> _dias = {};
+  EstadoSync _estado = EstadoSync.sincronizado;
+  Timer? _timer;
+  Future<void>? _emCurso;
+  bool _descartado = false;
+
+  Map<String, Registro> get dias => Map.unmodifiable(_dias);
+  EstadoSync get estado => _estado;
+
+  Registro dia(String chave) => _dias[chave] ?? Registro(data: chave);
+
+  Future<void> carregar() async {
+    for (final r in await _registros.find(_db)) {
+      _dias[r.key] = Registro.doLocal(r.value);
+    }
+    _atualizarEstado();
+    notifyListeners();
+  }
+
+  Future<void> alterar(String chave, String campo, Object? valor) async {
+    final r = dia(chave).com(campo, valor);
+    _dias[chave] = r;
+    _estado = EstadoSync.pendente;
+    notifyListeners();
+    await _registros.record(chave).put(_db, r.paraLocal());
+    if (_remoto != null) _agendar();
+  }
+
+  void _agendar() {
+    _timer?.cancel();
+    _timer = Timer(espera, () => sincronizar());
+  }
+
+  /// Envia o que está pendente e traz o que mudou no banco.
+  Future<void> sincronizar() {
+    return _emCurso ??= _sincronizar().whenComplete(() => _emCurso = null);
+  }
+
+  Future<void> _sincronizar() async {
+    final remoto = _remoto;
+    if (remoto == null || _descartado) return;
+    _estado = EstadoSync.enviando;
+    notifyListeners();
+    try {
+      final pendentes = _dias.values.where((r) => r.pendente).toList();
+      await remoto.enviar([for (final r in pendentes) r.paraBanco()]);
+      for (final r in pendentes) {
+        final atual = _dias[r.data];
+        if (atual != null && atual.atualizadoEm == r.atualizadoEm) {
+          _dias[r.data] = atual.enviado();
+          await _registros.record(r.data).put(_db, _dias[r.data]!.paraLocal());
+        }
+      }
+
+      final ultimo = await _meta.record('ultimo_recebido').get(_db);
+      final novos = await remoto.buscarDesde(
+        ultimo == null ? null : DateTime.parse(ultimo),
+      );
+      DateTime? maior;
+      for (final linha in novos) {
+        final r = Registro.doBanco(linha);
+        final local = _dias[r.data];
+        if (local == null || r.atualizadoEm.isAfter(local.atualizadoEm)) {
+          _dias[r.data] = r;
+          await _registros.record(r.data).put(_db, r.paraLocal());
+        }
+        if (maior == null || r.atualizadoEm.isAfter(maior)) {
+          maior = r.atualizadoEm;
+        }
+      }
+      if (maior != null) {
+        await _meta.record('ultimo_recebido').put(_db, maior.toIso8601String());
+      }
+      _atualizarEstado();
+    } catch (_) {
+      _estado = EstadoSync.semConexao;
+    }
+    if (!_descartado) notifyListeners();
+  }
+
+  void _atualizarEstado() {
+    _estado = _dias.values.any((r) => r.pendente)
+        ? EstadoSync.pendente
+        : EstadoSync.sincronizado;
+  }
+
+  @override
+  void dispose() {
+    _descartado = true;
+    _timer?.cancel();
+    super.dispose();
+  }
+}

@@ -35,6 +35,8 @@ class Campo {
     this.unidade,
     this.colunaPlanilha,
     this.obrigatorio = false,
+    this.recolhido = false,
+    this.rotuloInterruptor,
   });
 
   /// Nome da coluna no banco.
@@ -50,6 +52,21 @@ class Campo {
   /// Cabeçalho da coluna correspondente na planilha original (importação).
   final String? colunaPlanilha;
   final bool obrigatorio;
+
+  /// Fica fechado na tela até a pessoa tocar, para não ocupar espaço.
+  final bool recolhido;
+
+  /// Texto do interruptor que mostra uma escala opcional (ex.: "Treinei hoje").
+  final String? rotuloInterruptor;
+
+  /// Valor de um dia ainda não preenchido.
+  Object? get padrao => switch (tipo) {
+    TipoCampo.escala || TipoCampo.escalaOpcional => null,
+    TipoCampo.numero => 0,
+    TipoCampo.marcador => false,
+    TipoCampo.multipla => const <String>[],
+    TipoCampo.texto => '',
+  };
 }
 
 const contextos = [
@@ -82,6 +99,7 @@ const campos = <Campo>[
     tipo: TipoCampo.escalaOpcional,
     grupo: 'Treino',
     colunaPlanilha: 'Treino',
+    rotuloInterruptor: 'Treinei hoje',
   ),
   Campo(
     id: 'dipirona_mg',
@@ -134,6 +152,7 @@ const campos = <Campo>[
     grupo: 'Contexto do dia',
     opcoes: contextos,
     colunaPlanilha: 'Contexto',
+    recolhido: true,
   ),
   Campo(
     id: 'ultracet',
@@ -162,5 +181,15 @@ const campos = <Campo>[
     tipo: TipoCampo.texto,
     grupo: 'Observação',
     colunaPlanilha: 'Obs.:',
+    recolhido: true,
   ),
 ];
+
+/// Grupos na ordem em que aparecem na tela, cada um com seus campos.
+Map<String, List<Campo>> get gruposDeCampos {
+  final grupos = <String, List<Campo>>{};
+  for (final c in campos) {
+    grupos.putIfAbsent(c.grupo, () => []).add(c);
+  }
+  return grupos;
+}
