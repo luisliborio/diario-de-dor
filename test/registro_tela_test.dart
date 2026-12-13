@@ -9,9 +9,11 @@ void main() {
   final hoje = DateTime(2026, 12, 13, 10);
 
   Future<void> abrir(WidgetTester t) async {
-    final db = await newDatabaseFactoryMemory().openDatabase('t');
-    diario = Diario(db, null);
-    await diario.carregar();
+    await t.runAsync(() async {
+      final db = await newDatabaseFactoryMemory().openDatabase('t');
+      diario = Diario(db, null);
+      await diario.carregar();
+    });
     t.view.physicalSize = const Size(412 * 3, 2400 * 3);
     t.view.devicePixelRatio = 3;
     addTearDown(t.view.reset);

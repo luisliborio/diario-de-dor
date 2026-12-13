@@ -5,6 +5,7 @@ import '../dados/diario.dart';
 import '../dados/fabrica_io.dart'
     if (dart.library.js_interop) '../dados/fabrica_web.dart';
 import '../dados/remoto.dart';
+import 'dashboard.dart';
 import 'importar.dart';
 import 'registro.dart';
 
@@ -61,9 +62,12 @@ class _CascaState extends State<Casca> with WidgetsBindingObserver {
         bottom: false,
         child: switch (_aba) {
           0 => TelaRegistro(diario: diario),
-          1 => const _EmBreve(
-            titulo: 'Dashboard',
-            texto: 'Os gráficos chegam numa próxima etapa.',
+          1 => ListenableBuilder(
+            listenable: diario,
+            builder: (context, _) => Dashboard(
+              registros: diario.dias.values,
+              parametros: diario.parametros,
+            ),
           ),
           _ => _Ajustes(diario: diario),
         },
@@ -84,24 +88,46 @@ class _CascaState extends State<Casca> with WidgetsBindingObserver {
   }
 }
 
-class _EmBreve extends StatelessWidget {
-  const _EmBreve({required this.titulo, required this.texto});
-  final String titulo, texto;
-
-  @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
+Future<void> _editarPalavras(BuildContext context, Diario diario) async {
+  final ctrl = TextEditingController(text: diario.parametros.palavrasMedicacao);
+  final novo = await showDialog<String>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Mudança de medicação'),
+      content: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(titulo, style: Theme.of(context).textTheme.headlineSmall),
-          const SizedBox(height: 8),
-          Text(texto, textAlign: TextAlign.center),
+          const Text(
+            'Quando a observação do dia tiver uma destas palavras, o dashboard '
+            'marca mudança de medicação. Separe com | (barra vertical), '
+            'como na aba Cálculos da planilha.',
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: ctrl,
+            autofocus: true,
+            decoration: const InputDecoration(
+              border: OutlineInputBorder(),
+              hintText: 'remédio a|remédio b',
+            ),
+          ),
         ],
       ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, ctrl.text),
+          child: const Text('Salvar'),
+        ),
+      ],
     ),
   );
+  ctrl.dispose();
+  if (novo != null) await diario.definirPalavrasMedicacao(novo);
 }
 
 class _Ajustes extends StatelessWidget {
@@ -145,6 +171,16 @@ class _Ajustes extends StatelessWidget {
               ),
             ),
             ListTile(
+              leading: const Icon(Icons.medication_outlined),
+              title: const Text('Palavras de mudança de medicação'),
+              subtitle: Text(
+                diario.parametros.palavrasMedicacao.isEmpty
+                    ? 'Nenhuma. Toque para definir.'
+                    : diario.parametros.palavrasMedicacao,
+              ),
+              onTap: () => _editarPalavras(context, diario),
+            ),
+            ListTile(
               leading: const Icon(Icons.table_chart_outlined),
               title: const Text('Resumo mensal'),
               subtitle: const Text(
@@ -163,7 +199,7 @@ class _Ajustes extends StatelessWidget {
               ),
             ),
             const ListTile(
-              title: Text('Lembrete, compartilhamento e exportação'),
+              title: Text('Lembrete, links para médico e fisio e exportação'),
               subtitle: Text('Chegam nas próximas etapas.'),
             ),
             const Divider(),

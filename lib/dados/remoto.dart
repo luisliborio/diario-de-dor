@@ -6,6 +6,11 @@ abstract class Remoto {
 
   /// Registros alterados depois de [desde] (todos, se nulo).
   Future<List<Map<String, dynamic>>> buscarDesde(DateTime? desde);
+
+  /// Linha da tabela `ajustes` (nula se ainda não existe).
+  Future<Map<String, dynamic>?> buscarAjustes();
+
+  Future<void> salvarAjustes(Map<String, Object?> valores);
 }
 
 class RemotoSupabase implements Remoto {
@@ -26,4 +31,15 @@ class RemotoSupabase implements Remoto {
     }
     return List<Map<String, dynamic>>.from(await q.order('atualizado_em'));
   }
+
+  @override
+  Future<Map<String, dynamic>?> buscarAjustes() =>
+      _cliente.from('ajustes').select().maybeSingle();
+
+  @override
+  Future<void> salvarAjustes(Map<String, Object?> valores) =>
+      _cliente.from('ajustes').upsert({
+        ...valores,
+        'atualizado_em': DateTime.now().toUtc().toIso8601String(),
+      });
 }

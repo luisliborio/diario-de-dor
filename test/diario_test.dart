@@ -7,6 +7,14 @@ import 'package:sembast/sembast_memory.dart';
 /// Banco online falso, guardado em memória.
 class RemotoFalso implements Remoto {
   final linhas = <String, Map<String, Object?>>{};
+  Map<String, dynamic>? ajustes;
+
+  @override
+  Future<Map<String, dynamic>?> buscarAjustes() async => ajustes;
+
+  @override
+  Future<void> salvarAjustes(Map<String, Object?> valores) async =>
+      ajustes = {...?ajustes, ...valores};
   bool offline = false;
 
   @override

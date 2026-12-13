@@ -55,3 +55,4 @@ app.*.map.json
 *.csv
 *.xlsx
 supabase/.temp/
+test/failures/
