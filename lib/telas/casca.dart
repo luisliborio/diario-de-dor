@@ -7,6 +7,7 @@ import '../dados/fabrica_io.dart'
 import '../dados/remoto.dart';
 import 'dashboard.dart';
 import 'importar.dart';
+import 'links.dart';
 import 'registro.dart';
 
 /// Abre o diário do usuário logado e mostra as abas do app.
@@ -198,10 +199,19 @@ class _Ajustes extends StatelessWidget {
                 ),
               ),
             ),
+            ListTile(
+              leading: const Icon(Icons.share_outlined),
+              title: const Text('Links para médico e fisio'),
+              subtitle: const Text('Criar, ver o último acesso e desativar'),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const TelaLinks()),
+              ),
+            ),
             const ListTile(
-              title: Text('Lembrete, links para médico e fisio e exportação'),
+              title: Text('Lembrete diário e exportação'),
               subtitle: Text('Chegam nas próximas etapas.'),
             ),
+
             const Divider(),
             ListTile(
               leading: const Icon(Icons.logout),
