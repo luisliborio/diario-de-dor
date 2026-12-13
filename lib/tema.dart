@@ -1,0 +1,23 @@
+import 'package:material_ui/material_ui.dart';
+
+/// Cores da escala de dor, do verde (0) ao vermelho (10), as mesmas da planilha.
+const coresDor = <Color>[
+  Color(0xFF63BE7B),
+  Color(0xFF7CC47D),
+  Color(0xFF95CA7F),
+  Color(0xFFAFD081),
+  Color(0xFFC8D682),
+  Color(0xFFE2DC83),
+  Color(0xFFFBE283),
+  Color(0xFFFBC579),
+  Color(0xFFF9A873),
+  Color(0xFFF8896E),
+  Color(0xFFF8696B),
+];
+
+const _semente = Color(0xFF2F54D6);
+
+ThemeData tema(Brightness brilho) => ThemeData(
+  colorScheme: ColorScheme.fromSeed(seedColor: _semente, brightness: brilho),
+  useMaterial3: true,
+);
