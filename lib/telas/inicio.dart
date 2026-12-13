@@ -37,7 +37,7 @@ class _TelaInicioState extends State<TelaInicio> {
             builder: (context, s) {
               final linhas = <String>['Conectado como $email.'];
               if (s.hasError) {
-                linhas.add('Não consegui ler o banco.');
+                linhas.add('Não consegui ler o banco: ${s.error}');
               } else if (s.hasData) {
                 linhas.add('Registros no banco: ${s.data}.');
               } else {
