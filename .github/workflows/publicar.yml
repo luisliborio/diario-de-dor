@@ -62,9 +62,14 @@ jobs:
       - name: Chave de assinatura
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/app.jks"
+            # Base64 não usa "\" nem espaços: removê-los aceita o texto colado com
+            # quebras de linha ou barras de continuação.
+            printf '%s' "$KEYSTORE_BASE64" | tr -d '\\ \t\r\n' | base64 -d > "$RUNNER_TEMP/app.jks"
+            keytool -list -keystore "$RUNNER_TEMP/app.jks" -storepass "$KEYSTORE_PASSWORD" > /dev/null \
+              || { echo "::error::A chave de assinatura ou a senha nos segredos não confere."; exit 1; }
             echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/app.jks" >> "$GITHUB_ENV"
           else
             echo "::warning::Sem chave de assinatura: o APK usa a chave de depuração e não atualiza um app já instalado."
