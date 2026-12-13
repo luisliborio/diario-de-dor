@@ -70,11 +70,14 @@ void main() {
       if (i == 0) await t.tap(find.text('Tudo'));
       await t.pumpAndSettle();
       expect(t.takeException(), isNull);
-      await expectLater(
-        find.byType(Dashboard),
-        matchesGoldenFile('/tmp/olhar/aba_$i.png'),
-      );
-    }, tags: ['visual']);
+      // Para ver as imagens: flutter test --update-goldens --dart-define=OLHAR=true
+      if (const bool.fromEnvironment('OLHAR')) {
+        await expectLater(
+          find.byType(Dashboard),
+          matchesGoldenFile('/tmp/olhar/aba_$i.png'),
+        );
+      }
+    });
   }
 
   testWidgets('sem registros mostra aviso', (t) async {
