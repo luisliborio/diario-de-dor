@@ -54,6 +54,41 @@ class Diario extends ChangeNotifier {
     if (_remoto != null) _agendar();
   }
 
+  /// Grava de uma vez os dias vindos da planilha. Dias já registrados pelo
+  /// app não são substituídos; devolve quantos dias foram gravados.
+  Future<int> importar(List<Registro> novos) async {
+    var gravados = 0;
+    final agora = DateTime.now().toUtc();
+    await _db.transaction((tx) async {
+      for (final n in novos) {
+        final atual = _dias[n.data];
+        if (atual != null && atual.registrado && atual.origem == 'app') {
+          continue;
+        }
+        final r = Registro(
+          data: n.data,
+          valores: n.valores,
+          atualizadoEm: agora,
+          origem: 'importacao',
+          pendente: true,
+        );
+        _dias[n.data] = r;
+        await _registros.record(n.data).put(tx, r.paraLocal());
+        gravados++;
+      }
+    });
+    _atualizarEstado();
+    notifyListeners();
+    if (_remoto != null) await sincronizar();
+    return gravados;
+  }
+
+  /// Quantos dos dias informados já foram registrados pelo app e serão mantidos.
+  int jaNoApp(List<Registro> novos) => novos.where((n) {
+    final a = _dias[n.data];
+    return a != null && a.registrado && a.origem == 'app';
+  }).length;
+
   void _agendar() {
     _timer?.cancel();
     _timer = Timer(espera, () => sincronizar());

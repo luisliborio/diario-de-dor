@@ -104,6 +104,39 @@ void main() {
     expect(volta.atualizadoEm, r.atualizadoEm);
   });
 
+  test('importação não substitui dias já registrados no app', () async {
+    final remoto = RemotoFalso();
+    final d = await novo(remoto);
+    await d.alterar('2026-12-12', 'dor_maxima', 3);
+    final planilha = [
+      Registro(
+        data: '2026-12-11',
+        valores: {'dor_maxima': 7},
+        origem: 'importacao',
+      ),
+      Registro(
+        data: '2026-12-12',
+        valores: {'dor_maxima': 9},
+        origem: 'importacao',
+      ),
+    ];
+    expect(d.jaNoApp(planilha), 1);
+    expect(await d.importar(planilha), 1);
+    expect(d.dia('2026-12-11')['dor_maxima'], 7);
+    expect(d.dia('2026-12-12')['dor_maxima'], 3);
+    expect(remoto.linhas['2026-12-11']!['origem'], 'importacao');
+
+    // Importar de novo atualiza os dias importados, sem duplicar.
+    planilha[0] = Registro(
+      data: '2026-12-11',
+      valores: {'dor_maxima': 8},
+      origem: 'importacao',
+    );
+    await d.importar(planilha);
+    expect(d.dia('2026-12-11')['dor_maxima'], 8);
+    expect(remoto.linhas, hasLength(2));
+  });
+
   test('chave do dia usa a data local', () {
     expect(chaveDoDia(DateTime(2026, 1, 5, 23, 59)), '2026-01-05');
     expect(diaDaChave('2026-01-05'), DateTime(2026, 1, 5));

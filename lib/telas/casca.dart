@@ -5,6 +5,7 @@ import '../dados/diario.dart';
 import '../dados/fabrica_io.dart'
     if (dart.library.js_interop) '../dados/fabrica_web.dart';
 import '../dados/remoto.dart';
+import 'importar.dart';
 import 'registro.dart';
 
 /// Abre o diário do usuário logado e mostra as abas do app.
@@ -129,6 +130,36 @@ class _Ajustes extends StatelessWidget {
                 tooltip: 'Sincronizar agora',
                 icon: const Icon(Icons.sync),
                 onPressed: diario.sincronizar,
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.upload_file),
+              title: const Text('Importar da planilha'),
+              subtitle: const Text(
+                'Traz o histórico a partir de um arquivo CSV',
+              ),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => TelaImportar(diario: diario),
+                ),
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.table_chart_outlined),
+              title: const Text('Resumo mensal'),
+              subtitle: const Text(
+                'Para conferir com a aba Mensal da planilha',
+              ),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => Scaffold(
+                    appBar: AppBar(title: const Text('Resumo mensal')),
+                    body: ListView(
+                      padding: const EdgeInsets.all(16),
+                      children: [TabelaMensal(registros: diario.dias.values)],
+                    ),
+                  ),
+                ),
               ),
             ),
             const ListTile(
