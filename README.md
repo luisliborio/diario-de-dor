@@ -29,7 +29,7 @@ O código é público, mas os dados não. Nenhum registro de saúde, senha ou ch
 5. **Site:** em *Settings > Pages*, escolha *Source: GitHub Actions*.
 6. **Assinatura do APK:** crie os segredos `ANDROID_KEYSTORE_BASE64` (o arquivo .jks em base64) e `ANDROID_KEYSTORE_PASSWORD`. Guarde o .jks num lugar seguro fora do repositório: sem ele, não dá para atualizar o app instalado.
 
-A cada mudança na branch `main`, o GitHub gera o APK (aba *Actions*) e publica o site. Uma tag `v1.0.0` cria uma versão na página *Releases*, com o APK para instalar.
+A cada mudança na branch `main`, o GitHub gera o APK (aba *Actions*) e publica o site. Quando a versão em `pubspec.yaml` muda (por exemplo, `0.2.0+2`), o GitHub cria uma versão na página *Releases*, com o APK para instalar.
 
 ## Desenvolvimento
 
