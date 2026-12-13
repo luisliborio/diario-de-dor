@@ -31,10 +31,14 @@ class _TelaLoginState extends State<TelaLogin> {
         email: _email.text.trim(),
         password: _senha.text,
       );
-    } on AuthException {
-      setState(() => _erro = 'E-mail ou senha incorretos.');
-    } catch (_) {
-      setState(() => _erro = 'Sem conexão. Tente de novo.');
+    } on AuthException catch (e) {
+      setState(
+        () => _erro = e.code == 'invalid_credentials'
+            ? 'E-mail ou senha incorretos.'
+            : 'Não consegui entrar (${e.code ?? e.statusCode ?? '?'}): ${e.message}',
+      );
+    } catch (e) {
+      setState(() => _erro = 'Sem conexão com o banco: $e');
     } finally {
       if (mounted) setState(() => _enviando = false);
     }
