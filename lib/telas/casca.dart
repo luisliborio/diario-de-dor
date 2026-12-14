@@ -4,7 +4,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../dados/diario.dart';
 import '../dados/fabrica_io.dart'
     if (dart.library.js_interop) '../dados/fabrica_web.dart';
+import '../dados/registro.dart';
 import '../dados/remoto.dart';
+import '../lembrete.dart';
+import 'ajustes_extra.dart';
 import 'dashboard.dart';
 import 'importar.dart';
 import 'links.dart';
@@ -37,17 +40,46 @@ class _CascaState extends State<Casca> with WidgetsBindingObserver {
     await diario.carregar();
     if (!mounted) return;
     setState(() => _diario = diario);
+    diario.addListener(_conferirLembrete);
+    _conferirLembrete();
     diario.sincronizar();
+  }
+
+  String? _assinaturaLembrete;
+
+  /// Refaz os lembretes quando muda algum dia registrado da janela agendada,
+  /// para não avisar num dia que já foi preenchido.
+  void _conferirLembrete() {
+    final diario = _diario;
+    if (diario == null) return;
+    final hoje = DateTime.now();
+    final registrados = <String>{
+      for (var i = 0; i < diasAgendados; i++)
+        if (diario.dias[chaveDoDia(
+              DateTime(hoje.year, hoje.month, hoje.day + i),
+            )]
+            case final r? when r.registrado)
+          r.data,
+    };
+    final assinatura =
+        '${chaveDoDia(hoje)}|${(registrados.toList()..sort()).join(',')}';
+    if (assinatura == _assinaturaLembrete) return;
+    _assinaturaLembrete = assinatura;
+    Lembrete.reprogramar(registrados);
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _diario?.sincronizar();
+    if (state == AppLifecycleState.resumed) {
+      _diario?.sincronizar();
+      _conferirLembrete();
+    }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _diario?.removeListener(_conferirLembrete);
     _diario?.dispose();
     super.dispose();
   }
@@ -207,10 +239,8 @@ class _Ajustes extends StatelessWidget {
                 MaterialPageRoute<void>(builder: (_) => const TelaLinks()),
               ),
             ),
-            const ListTile(
-              title: Text('Lembrete diário e exportação'),
-              subtitle: Text('Chegam nas próximas etapas.'),
-            ),
+            const AjusteLembrete(),
+            AjusteExportar(diario: diario),
 
             const Divider(),
             ListTile(
