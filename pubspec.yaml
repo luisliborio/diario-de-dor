@@ -1,7 +1,7 @@
 name: diario_de_dor
-description: "A new Flutter project."
+description: "Diário de dor: registro diário e dashboard."
 publish_to: 'none'
-version: 0.5.0+5
+version: 1.0.0+6
 
 environment:
   sdk: ^3.14.3
