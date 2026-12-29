@@ -45,8 +45,6 @@ class Diario extends ChangeNotifier {
     for (final r in await _registros.find(_db)) {
       _dias[r.key] = Registro.doLocal(r.value);
     }
-    final palavras = await _meta.record('palavras_medicacao').get(_db);
-    if (palavras != null) _parametros = Parametros(palavrasMedicacao: palavras);
     _atualizarEstado();
     notifyListeners();
   }
@@ -95,36 +93,14 @@ class Diario extends ChangeNotifier {
     return a != null && a.registrado && a.origem == 'app';
   }).length;
 
-  Future<void> _guardarParametros(Map<String, dynamic> a) async {
+  void _guardarParametros(Map<String, dynamic> a) {
     _parametros = Parametros(
       janelaCurta: (a['janela_curta'] as int?) ?? 7,
       janelaLonga: (a['janela_longa'] as int?) ?? 28,
       treinosCurta: (a['treinos_curta'] as int?) ?? 5,
       treinosLonga: (a['treinos_longa'] as int?) ?? 20,
       densidadeDias: (a['densidade_dias'] as int?) ?? 14,
-      palavrasMedicacao: (a['palavras_medicacao'] as String?) ?? '',
     );
-    await _meta
-        .record('palavras_medicacao')
-        .put(_db, _parametros.palavrasMedicacao);
-  }
-
-  /// Palavras que marcam mudança de medicação na observação (ex.: nomes de remédios).
-  Future<void> definirPalavrasMedicacao(String palavras) async {
-    await _guardarParametros({
-      'janela_curta': _parametros.janelaCurta,
-      'janela_longa': _parametros.janelaLonga,
-      'treinos_curta': _parametros.treinosCurta,
-      'treinos_longa': _parametros.treinosLonga,
-      'densidade_dias': _parametros.densidadeDias,
-      'palavras_medicacao': palavras.trim(),
-    });
-    notifyListeners();
-    try {
-      await _remoto?.salvarAjustes({'palavras_medicacao': palavras.trim()});
-    } catch (_) {
-      // Fica guardado no aparelho; o banco recebe na próxima vez.
-    }
   }
 
   void _agendar() {
@@ -173,7 +149,7 @@ class Diario extends ChangeNotifier {
         await _meta.record('ultimo_recebido').put(_db, maior.toIso8601String());
       }
       final ajustes = await remoto.buscarAjustes();
-      if (ajustes != null) await _guardarParametros(ajustes);
+      if (ajustes != null) _guardarParametros(ajustes);
       _atualizarEstado();
     } catch (_) {
       _estado = EstadoSync.semConexao;

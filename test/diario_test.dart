@@ -12,9 +12,6 @@ class RemotoFalso implements Remoto {
   @override
   Future<Map<String, dynamic>?> buscarAjustes() async => ajustes;
 
-  @override
-  Future<void> salvarAjustes(Map<String, Object?> valores) async =>
-      ajustes = {...?ajustes, ...valores};
   bool offline = false;
 
   @override

@@ -241,7 +241,7 @@ class _GraficoDor extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     return Cartao(
       titulo: 'Dor máxima do dia',
-      subtitulo: 'Diária, médias móveis e faixa de ±1 desvio padrão. Losangos = mudança de medicação.',
+      subtitulo: 'Diária, médias móveis e faixa de ±1 desvio padrão. Losangos = dias com "Mudança de medicação" no contexto.',
       legenda: const [
         (_corDia, 'Máxima do dia'),
         (_corMm7, 'Média 7 dias'),

@@ -121,48 +121,6 @@ class _CascaState extends State<Casca> with WidgetsBindingObserver {
   }
 }
 
-Future<void> _editarPalavras(BuildContext context, Diario diario) async {
-  final ctrl = TextEditingController(text: diario.parametros.palavrasMedicacao);
-  final novo = await showDialog<String>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: const Text('Mudança de medicação'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Quando a observação do dia tiver uma destas palavras, o dashboard '
-            'marca mudança de medicação. Separe com | (barra vertical), '
-            'como na aba Cálculos da planilha.',
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: ctrl,
-            autofocus: true,
-            decoration: const InputDecoration(
-              border: OutlineInputBorder(),
-              hintText: 'remédio a|remédio b',
-            ),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancelar'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, ctrl.text),
-          child: const Text('Salvar'),
-        ),
-      ],
-    ),
-  );
-  ctrl.dispose();
-  if (novo != null) await diario.definirPalavrasMedicacao(novo);
-}
-
 class _Ajustes extends StatelessWidget {
   const _Ajustes({required this.diario});
   final Diario diario;
@@ -204,16 +162,6 @@ class _Ajustes extends StatelessWidget {
               ),
             ),
             ListTile(
-              leading: const Icon(Icons.medication_outlined),
-              title: const Text('Palavras de mudança de medicação'),
-              subtitle: Text(
-                diario.parametros.palavrasMedicacao.isEmpty
-                    ? 'Nenhuma. Toque para definir.'
-                    : diario.parametros.palavrasMedicacao,
-              ),
-              onTap: () => _editarPalavras(context, diario),
-            ),
-            ListTile(
               leading: const Icon(Icons.table_chart_outlined),
               title: const Text('Resumo mensal'),
               subtitle: const Text(
@@ -234,7 +182,9 @@ class _Ajustes extends StatelessWidget {
             ListTile(
               leading: const Icon(Icons.share_outlined),
               title: const Text('Links para médico e fisio'),
-              subtitle: const Text('Criar, ver o último acesso e desativar'),
+              subtitle: const Text(
+                'Criar, copiar, ligar, desligar e trocar a senha',
+              ),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(builder: (_) => const TelaLinks()),
               ),

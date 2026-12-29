@@ -10,13 +10,9 @@ class Parametros {
     this.treinosCurta = 5,
     this.treinosLonga = 20,
     this.densidadeDias = 14,
-    this.palavrasMedicacao = '',
   });
 
   final int janelaCurta, janelaLonga, treinosCurta, treinosLonga, densidadeDias;
-
-  /// Expressão regular, ex.: "remédio a|remédio b".
-  final String palavrasMedicacao;
 }
 
 /// Um dia da série, com tudo o que os gráficos usam. Campos nulos = sem valor.
@@ -58,15 +54,6 @@ List<Dia> serie(
         ..sort();
   if (datas.isEmpty) return [];
   final ini = diaDaChave(datas.first), fim = diaDaChave(datas.last);
-  RegExp? palavras;
-  if (p.palavrasMedicacao.trim().isNotEmpty) {
-    try {
-      palavras = RegExp(p.palavrasMedicacao.trim().toLowerCase());
-    } on FormatException {
-      palavras = null;
-    }
-  }
-
   final dias = <Dia>[];
   for (var d = ini; !d.isAfter(fim); d = DateTime(d.year, d.month, d.day + 1)) {
     dias.add(Dia(d, porData[chaveDoDia(d)]));
@@ -107,10 +94,7 @@ List<Dia> serie(
     d.treinosSemanaCurta = densidade(p.densidadeDias);
     d.treinosSemanaLonga = densidade(p.janelaLonga);
     final ctx = (d.registro?['contexto'] as List?) ?? const [];
-    final obs = ((d.registro?['obs'] as String?) ?? '').toLowerCase();
-    d.mudancaMedicacao =
-        ctx.contains('Mudança de medicação') ||
-        (palavras?.hasMatch(obs) ?? false);
+    d.mudancaMedicacao = ctx.contains('Mudança de medicação');
   }
   for (var i = 0; i + 1 < dias.length; i++) {
     if (dias[i].dor != null && dias[i + 1].dor != null) {

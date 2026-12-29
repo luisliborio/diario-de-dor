@@ -60,13 +60,13 @@ void main() {
     expect(s[3].treinosSemanaCurta, 2 * 7 / 4);
   });
 
-  test('mudança de medicação pelo contexto ou por palavra na observação', () {
+  test('mudança de medicação vem só da marcação no contexto', () {
     final s = serie([
       dia('2030-01-01', 3, ctx: ['Mudança de medicação']),
       dia('2030-01-02', 3, obs: 'Troquei o Remédio X'),
       dia('2030-01-03', 3, obs: 'nada'),
-    ], const Parametros(palavrasMedicacao: 'remédio x|outro'));
-    expect(s.map((d) => d.mudancaMedicacao), [true, true, false]);
+    ]);
+    expect(s.map((d) => d.mudancaMedicacao), [true, false, false]);
   });
 
   test('efeito dos marcadores: com menos sem, descontada a tendência', () {

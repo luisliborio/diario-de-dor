@@ -3,7 +3,7 @@
 App para registrar a dor do dia em poucos segundos e acompanhar a evolução num dashboard. Substitui uma planilha do Google.
 
 - **App Android** para o registro diário, que funciona sem internet e sincroniza depois.
-- **Dashboard no navegador**, com acesso só leitura por link para médico e fisioterapeuta, revogável a qualquer momento.
+- **Dashboard no navegador**, com acesso só leitura por link com senha para médico e fisioterapeuta, que pode ser ligado e desligado a qualquer momento.
 
 Feito com [Flutter](https://flutter.dev) e [Supabase](https://supabase.com).
 
