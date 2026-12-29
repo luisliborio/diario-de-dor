@@ -64,7 +64,7 @@ LeituraPlanilha lerPlanilha(String texto) {
     }
     if (erro) continue;
     final r = Registro(data: data, valores: valores, origem: 'importacao');
-    if (!_temDado(r)) {
+    if (!r.temDado) {
       vazias++;
       continue;
     }
@@ -115,11 +115,6 @@ Object? _valor(Campo c, String s) {
       return s;
   }
 }
-
-bool _temDado(Registro r) => campos.any((c) {
-  final v = r[c.id];
-  return !(v == c.padrao || (v is List && v.isEmpty) || v == '');
-});
 
 /// Uma linha da tabela mensal, com as mesmas contas da aba Mensal da planilha.
 class ResumoMes {

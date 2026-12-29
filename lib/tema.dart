@@ -15,6 +15,11 @@ const coresDor = <Color>[
   Color(0xFFF8696B),
 ];
 
+// Cores dos marcadores, usadas nos gráficos e na tabela de dados.
+const corSono = Color(0xFF6A3D9A);
+const corEmPe = Color(0xFFFF7F0E);
+const corEstresse = Color(0xFFD62728);
+
 const _semente = Color(0xFF2F54D6);
 
 ThemeData tema(Brightness brilho) => ThemeData(

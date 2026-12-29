@@ -1,12 +1,8 @@
-import 'dart:convert';
-import 'dart:typed_data';
-
-import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../dados/diario.dart';
-import '../dados/exportacao.dart';
 import '../lembrete.dart';
+import 'exportar.dart';
 
 /// Liga, desliga e muda o horário do lembrete diário.
 class AjusteLembrete extends StatefulWidget {
@@ -101,31 +97,9 @@ class AjusteExportar extends StatelessWidget {
   const AjusteExportar({super.key, required this.diario});
   final Diario diario;
 
-  Future<void> _exportar(BuildContext context) async {
-    final mensagens = ScaffoldMessenger.of(context);
-    final texto = exportarCsv(diario.dias.values);
-    // A marca BOM no começo faz o Excel reconhecer os acentos.
-    final bytes = Uint8List.fromList(utf8.encode('﻿$texto'));
-    try {
-      final salvo = await FilePicker.saveFile(
-        fileName: nomeDoArquivo(DateTime.now()),
-        bytes: bytes,
-        mimeType: 'text/csv',
-        dialogTitle: 'Salvar registros',
-      );
-      if (salvo != null) {
-        mensagens.showSnackBar(const SnackBar(content: Text('Arquivo salvo.')));
-      }
-    } catch (e) {
-      mensagens.showSnackBar(
-        SnackBar(content: Text('Não consegui salvar o arquivo: $e')),
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    final total = diario.dias.values.where((r) => r.registrado).length;
+    final total = diario.dias.values.where((r) => r.temDado).length;
     return ListTile(
       leading: const Icon(Icons.download_outlined),
       title: const Text('Exportar registros (CSV)'),
@@ -133,7 +107,7 @@ class AjusteExportar extends StatelessWidget {
         '$total dias, nas mesmas colunas da planilha. Abre no Excel e no '
         'Google Sheets.',
       ),
-      onTap: total == 0 ? null : () => _exportar(context),
+      onTap: total == 0 ? null : () => salvarCsv(context, diario.dias.values),
     );
   }
 }

@@ -47,7 +47,7 @@ void main() {
             'dipirona_mg': 1000,
             'sono_inadequado': true,
             'contexto': ['Viagem', 'Aula'],
-            'obs': 'texto com, vírgula e "aspas"\nem duas linhas',
+            'obs': 'texto com, vírgula; ponto e "aspas"\nem duas linhas',
           },
         ),
         Registro(
@@ -57,17 +57,25 @@ void main() {
         Registro(data: '2026-12-03', valores: {'obs': 'sem dor anotada'}),
       ];
       final csv = exportarCsv(dias);
-      expect(csv.split('\r\n').first, startsWith('Data,Máxima do dia'));
+      expect(csv.split('\r\n').first, startsWith('Data;Máxima do dia'));
       final lido = lerPlanilha(csv);
       expect(lido.problemas, isEmpty);
-      expect(lido.registros.map((r) => r.data), ['2026-12-01', '2026-12-02']);
+      expect(lido.registros.map((r) => r.data), [
+        '2026-12-01',
+        '2026-12-02',
+        '2026-12-03',
+      ]);
       final r = lido.registros[1];
       expect(r['dor_maxima'], 4);
       expect(r['dipirona_mg'], 1000);
       expect(r['sono_inadequado'], true);
       expect(r['contratura'], false);
       expect(r['contexto'], ['Viagem', 'Aula']);
-      expect(r['obs'], 'texto com, vírgula e "aspas"\nem duas linhas');
+      expect(r['obs'], 'texto com, vírgula; ponto e "aspas"\nem duas linhas');
+      final semObs = exportarCsv(dias, comObs: false);
+      expect(semObs, isNot(contains('Obs')));
+      expect(semObs, isNot(contains('aspas')));
+      expect(lerPlanilha(semObs).problemas, isEmpty);
       expect(lido.registros[0]['dor_treino'], 3);
     });
 

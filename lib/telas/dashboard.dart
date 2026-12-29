@@ -8,6 +8,7 @@ import '../dados/registro.dart';
 import '../tema.dart';
 import 'graficos.dart';
 import 'importar.dart' show TabelaMensal;
+import 'tabela.dart';
 
 const _mesesCurtos = [
   'jan',
@@ -35,9 +36,6 @@ const _corMm28 = Color(0xFFC00000);
 const _corFaixa = Color(0x33E6A0A0);
 const _corTreino = Color(0xFF2E8B57);
 const _corTreinoLongo = Color(0xFF165933);
-const _corSono = Color(0xFF6A3D9A);
-const _corEmPe = Color(0xFFFF7F0E);
-const _corEstresse = Color(0xFFD62728);
 const _corMedicacao = Color(0xFF7F7F7F);
 
 enum Periodo {
@@ -92,7 +90,7 @@ class _DashboardState extends State<Dashboard> {
     ];
 
     return DefaultTabController(
-      length: 6,
+      length: 7,
       child: Column(
         children: [
           const TabBar(
@@ -105,6 +103,7 @@ class _DashboardState extends State<Dashboard> {
               Tab(text: 'Calendário'),
               Tab(text: 'Marcadores'),
               Tab(text: 'Remédios'),
+              Tab(text: 'Dados'),
             ],
           ),
           Padding(
@@ -146,6 +145,11 @@ class _DashboardState extends State<Dashboard> {
                 _Aba([_Calendario(janela)]),
                 _Aba([_Marcadores(analisarMarcadores(janela), janela.length)]),
                 _Aba([_Remedios(janela)]),
+                AbaDados(
+                  registros: widget.registros,
+                  desde: n == null ? null : chaveDoDia(janela.first.data),
+                  mostrarObs: widget.mostrarObs,
+                ),
               ],
             ),
           ),
@@ -443,9 +447,9 @@ class _Ultimos30 extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     const faixas = [
-      (10.9, _corSono, 'Sono'),
-      (11.6, _corEmPe, 'Em pé'),
-      (12.3, _corEstresse, 'Estresse'),
+      (10.9, corSono, 'Sono'),
+      (11.6, corEmPe, 'Em pé'),
+      (12.3, corEstresse, 'Estresse'),
       (13.0, _corMedicacao, 'Medicação'),
     ];
     return Cartao(
@@ -456,9 +460,9 @@ class _Ultimos30 extends StatelessWidget {
       legenda: const [
         (_corMm7, 'Média 7 dias'),
         (_corTreino, 'Dor no treino'),
-        (_corSono, 'Sono inadequado'),
-        (_corEmPe, 'Muito tempo em pé'),
-        (_corEstresse, 'Estresse alto'),
+        (corSono, 'Sono inadequado'),
+        (corEmPe, 'Muito tempo em pé'),
+        (corEstresse, 'Estresse alto'),
         (_corMedicacao, 'Mudança de medicação'),
       ],
       filho: grafico(300, (dias.length, dias.lastOrNull?.data, cs.brightness), (
@@ -605,9 +609,9 @@ class _PctMarcadores extends StatelessWidget {
     return Cartao(
       titulo: '% de dias com cada marcador, por mês',
       legenda: const [
-        (_corSono, 'Sono inadequado'),
-        (_corEmPe, 'Muito tempo em pé'),
-        (_corEstresse, 'Estresse alto'),
+        (corSono, 'Sono inadequado'),
+        (corEmPe, 'Muito tempo em pé'),
+        (corEstresse, 'Estresse alto'),
       ],
       filho: grafico(
         200,
@@ -631,9 +635,9 @@ class _PctMarcadores extends StatelessWidget {
           final w = math.min(14.0, m.larguraDia() * 0.25);
           for (var i = 0; i < meses.length; i++) {
             final vals = [
-              (meses[i].pctSono, _corSono),
-              (meses[i].pctEmPe, _corEmPe),
-              (meses[i].pctEstresse, _corEstresse),
+              (meses[i].pctSono, corSono),
+              (meses[i].pctEmPe, corEmPe),
+              (meses[i].pctEstresse, corEstresse),
             ];
             for (var k = 0; k < 3; k++) {
               final cx = m.x(i) + (k - 1) * w;

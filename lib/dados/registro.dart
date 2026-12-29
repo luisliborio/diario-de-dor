@@ -33,6 +33,12 @@ class Registro {
 
   bool get registrado => valores['dor_maxima'] != null;
 
+  /// Algum campo foi preenchido, mesmo que falte a dor do dia.
+  bool get temDado => campos.any((c) {
+    final v = valores[c.id];
+    return !(v == c.padrao || (v is List && v.isEmpty) || v == '');
+  });
+
   Object? operator [](String campo) => valores[campo];
 
   Registro com(String campo, Object? valor, {DateTime? agora}) => Registro(

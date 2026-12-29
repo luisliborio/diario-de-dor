@@ -1,7 +1,7 @@
 name: diario_de_dor
 description: "Diário de dor: registro diário e dashboard."
 publish_to: 'none'
-version: 1.1.0+7
+version: 1.2.0+8
 
 environment:
   sdk: ^3.14.3
@@ -21,6 +21,7 @@ dependencies:
   shared_preferences: ^2.5.6
   supabase_flutter: ^2.18.5
   timezone: ^0.11.2
+  two_dimensional_scrollables: ^0.5.9
 
 dev_dependencies:
   flutter_test:

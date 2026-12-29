@@ -48,6 +48,7 @@ void main() {
     'Calendário',
     'Marcadores',
     'Remédios',
+    'Dados',
   ].indexed) {
     testWidgets('aba $aba desenha sem erro', (t) async {
       t.view.physicalSize = const Size(412 * 2, 1800 * 2);
