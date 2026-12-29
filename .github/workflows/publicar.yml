@@ -28,7 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.tentativa.outputs.page_url || steps.segunda.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -41,7 +41,15 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build/web
-      - id: deploy
+      # O GitHub às vezes demora a enxergar o arquivo recém-enviado.
+      - run: sleep 20
+      - id: tentativa
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - if: steps.tentativa.outcome == 'failure'
+        run: sleep 60
+      - id: segunda
+        if: steps.tentativa.outcome == 'failure'
         uses: actions/deploy-pages@v4
 
   android:
