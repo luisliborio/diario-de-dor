@@ -157,6 +157,19 @@ class Diario extends ChangeNotifier {
     if (!_descartado) notifyListeners();
   }
 
+  /// Dias alterados aqui que o banco online ainda não recebeu.
+  int get pendentes => _dias.values.where((r) => r.pendente).length;
+
+  /// Para de sincronizar, apaga a cópia local e fecha o banco local.
+  Future<void> apagarLocal() async {
+    _descartado = true;
+    _timer?.cancel();
+    await _emCurso;
+    await _registros.delete(_db);
+    await _meta.delete(_db);
+    await _db.close();
+  }
+
   void _atualizarEstado() {
     _estado = _dias.values.any((r) => r.pendente)
         ? EstadoSync.pendente

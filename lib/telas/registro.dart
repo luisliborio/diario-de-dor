@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../campos.dart';
@@ -44,6 +47,42 @@ class _TelaRegistroState extends State<TelaRegistro> {
 
   String get _chave => chaveDoDia(_dia);
 
+  @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addEarlyKeyEventHandler(_tecla);
+  }
+
+  @override
+  void dispose() {
+    FocusManager.instance.removeEarlyKeyEventHandler(_tecla);
+    super.dispose();
+  }
+
+  /// Setas esquerda e direita mudam de dia, menos enquanto se escreve.
+  KeyEventResult _tecla(KeyEvent e) {
+    final passo = switch (e.logicalKey) {
+      LogicalKeyboardKey.arrowLeft => -1,
+      LogicalKeyboardKey.arrowRight => 1,
+      _ => 0,
+    };
+    final t = HardwareKeyboard.instance;
+    if (passo == 0 ||
+        e is KeyUpEvent ||
+        t.isAltPressed ||
+        t.isControlPressed ||
+        t.isMetaPressed ||
+        t.isShiftPressed ||
+        ModalRoute.of(context)?.isCurrent == false ||
+        FocusManager.instance.primaryFocus?.context
+                ?.findAncestorStateOfType<EditableTextState>() !=
+            null) {
+      return KeyEventResult.ignored;
+    }
+    _irPara(DateTime(_dia.year, _dia.month, _dia.day + passo));
+    return KeyEventResult.handled;
+  }
+
   void _irPara(DateTime d) {
     if (d.isAfter(_hoje)) return;
     setState(() {
@@ -80,49 +119,87 @@ class _TelaRegistroState extends State<TelaRegistro> {
       builder: (context, _) {
         final chave = _chave;
         final r = widget.diario.dia(chave);
-        return CustomScrollView(
-          slivers: [
-            SliverAppBar(
-              pinned: true,
-              toolbarHeight: 132,
-              automaticallyImplyLeading: false,
-              titleSpacing: 0,
-              title: _Cabecalho(
-                dia: _dia,
-                hoje: _hoje,
-                registrado: r.registrado,
-                diario: widget.diario,
-                aoMudar: _irPara,
-              ),
-            ),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(14, 4, 14, 32),
-              sliver: SliverList.list(
-                children: [
-                  for (final g in gruposDeCampos.entries)
-                    _Bloco(
-                      key: ValueKey('${g.key}-$_chave'),
-                      titulo: g.key,
-                      campos: g.value,
-                      registro: r,
-                      aberto: _abertos.contains(g.key),
-                      aoAbrir: () => setState(
-                        () => _abertos.contains(g.key)
-                            ? _abertos.remove(g.key)
-                            : _abertos.add(g.key),
-                      ),
-                      // Preso ao dia do bloco: um texto salvo ao trocar de
-                      // dia continua indo para o dia certo.
-                      aoAlterar: (c, v) => _alterar(chave, c, v),
-                    ),
-                ],
-              ),
-            ),
-          ],
+        Widget bloco(String titulo, {bool fixo = false}) => _Bloco(
+          key: ValueKey('$titulo-$chave'),
+          titulo: titulo,
+          campos: gruposDeCampos[titulo]!,
+          registro: r,
+          fixo: fixo,
+          aberto: fixo || _abertos.contains(titulo),
+          aoAbrir: () => setState(
+            () => _abertos.contains(titulo)
+                ? _abertos.remove(titulo)
+                : _abertos.add(titulo),
+          ),
+          // Preso ao dia do bloco: um texto salvo ao trocar de dia continua
+          // indo para o dia certo.
+          aoAlterar: (c, v) => _alterar(chave, c, v),
+        );
+        return LayoutBuilder(
+          builder: (context, limites) {
+            final largo = limites.maxWidth >= larguraComputador - 100;
+            final margem = largo && limites.maxWidth > 1240
+                ? (limites.maxWidth - 1240) / 2
+                : 0.0;
+            final titulos = gruposDeCampos.keys.toList();
+            return CustomScrollView(
+              slivers: [
+                SliverAppBar(
+                  pinned: true,
+                  toolbarHeight: 132,
+                  automaticallyImplyLeading: false,
+                  titleSpacing: margem,
+                  title: _Cabecalho(
+                    dia: _dia,
+                    hoje: _hoje,
+                    registrado: r.registrado,
+                    diario: widget.diario,
+                    aoMudar: _irPara,
+                  ),
+                ),
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(margem + 14, 4, margem + 14, 32),
+                  sliver: largo
+                      ? SliverToBoxAdapter(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              for (final (i, coluna) in [
+                                titulos.where(_naEsquerda),
+                                titulos.where((t) => !_naEsquerda(t)),
+                              ].indexed) ...[
+                                if (i > 0) const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      for (final t in coluna)
+                                        bloco(t, fixo: true),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        )
+                      : SliverList.list(
+                          children: [for (final t in titulos) bloco(t)],
+                        ),
+                ),
+              ],
+            );
+          },
         );
       },
     );
   }
+
+  /// No computador, escalas, números e texto ficam à esquerda; marcadores e
+  /// contexto, à direita.
+  bool _naEsquerda(String titulo) => !gruposDeCampos[titulo]!.any(
+    (c) => c.tipo == TipoCampo.marcador || c.tipo == TipoCampo.multipla,
+  );
 }
 
 class _Cabecalho extends StatelessWidget {
@@ -323,6 +400,7 @@ class _Bloco extends StatelessWidget {
     required this.titulo,
     required this.campos,
     required this.registro,
+    required this.fixo,
     required this.aberto,
     required this.aoAbrir,
     required this.aoAlterar,
@@ -331,6 +409,9 @@ class _Bloco extends StatelessWidget {
   final String titulo;
   final List<Campo> campos;
   final Registro registro;
+
+  /// Sempre aberto, sem o botão de recolher (computador).
+  final bool fixo;
   final bool aberto;
   final VoidCallback aoAbrir;
   final Future<void> Function(String campo, Object? valor) aoAlterar;
@@ -339,7 +420,7 @@ class _Bloco extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final cores = Theme.of(context).colorScheme;
-    final recolhido = campos.every((c) => c.recolhido);
+    final recolhido = !fixo && campos.every((c) => c.recolhido);
     final unico = campos.length == 1 ? campos.first : null;
 
     Widget cabecalho;
@@ -457,6 +538,7 @@ class _Bloco extends StatelessWidget {
           TipoCampo.texto => _Texto(
             campo: c,
             valor: registro[c.id] as String,
+            focar: !fixo,
             aoAlterar: aoAlterar,
           ),
           TipoCampo.marcador => const SizedBox.shrink(),
@@ -500,8 +582,14 @@ class _Escala extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final borda = Theme.of(context).colorScheme.onSurface;
+    return LayoutBuilder(
+      builder: (context, l) => _botoes(borda, l.maxWidth >= 440 ? 11 : 6),
+    );
+  }
+
+  Widget _botoes(Color borda, int porLinha) {
     return GridView.count(
-      crossAxisCount: 6,
+      crossAxisCount: porLinha,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       mainAxisSpacing: 8,
@@ -623,6 +711,16 @@ class _NumeroState extends State<_Numero> {
   );
   late bool _outro = _ehOutro;
 
+  @override
+  void didUpdateWidget(_Numero old) {
+    super.didUpdateWidget(old);
+    // O valor mudou por fora (toque salvo ou dado vindo do banco).
+    if (old.valor != widget.valor) {
+      _outro = _ehOutro;
+      _ctrl.text = _outro ? '${widget.valor}' : '';
+    }
+  }
+
   bool get _ehOutro => !widget.campo.opcoes.contains('${widget.valor}');
 
   @override
@@ -695,10 +793,14 @@ class _Texto extends StatefulWidget {
   const _Texto({
     required this.campo,
     required this.valor,
+    required this.focar,
     required this.aoAlterar,
   });
   final Campo campo;
   final String valor;
+
+  /// Abre o teclado quando o campo aparece vazio.
+  final bool focar;
   final Future<void> Function(String, Object?) aoAlterar;
 
   @override
@@ -708,6 +810,17 @@ class _Texto extends StatefulWidget {
 class _TextoState extends State<_Texto> {
   late final _ctrl = TextEditingController(text: widget.valor);
 
+  Timer? _espera;
+
+  @override
+  void didUpdateWidget(_Texto old) {
+    super.didUpdateWidget(old);
+    // Texto novo vindo do banco: mostra, a menos que haja algo não salvo aqui.
+    if (old.valor != widget.valor && _ctrl.text == old.valor) {
+      _ctrl.text = widget.valor;
+    }
+  }
+
   @override
   void dispose() {
     _salvar();
@@ -716,6 +829,7 @@ class _TextoState extends State<_Texto> {
   }
 
   void _salvar() {
+    _espera?.cancel();
     if (_ctrl.text != widget.valor) {
       widget.aoAlterar(widget.campo.id, _ctrl.text);
     }
@@ -729,7 +843,12 @@ class _TextoState extends State<_Texto> {
         controller: _ctrl,
         minLines: 3,
         maxLines: 8,
-        autofocus: widget.valor.isEmpty,
+        autofocus: widget.focar && widget.valor.isEmpty,
+        // Salva sozinho depois de uma pausa na digitação.
+        onChanged: (_) {
+          _espera?.cancel();
+          _espera = Timer(const Duration(milliseconds: 1500), _salvar);
+        },
         textCapitalization: TextCapitalization.sentences,
         decoration: const InputDecoration(
           hintText: 'Algo que valha lembrar sobre o dia',

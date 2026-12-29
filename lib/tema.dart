@@ -20,6 +20,10 @@ const corSono = Color(0xFF6A3D9A);
 const corEmPe = Color(0xFFFF7F0E);
 const corEstresse = Color(0xFFD62728);
 
+/// A partir desta largura o app usa o desenho para computador: menu lateral,
+/// registro em duas colunas e gráficos lado a lado.
+const larguraComputador = 900.0;
+
 const _semente = Color(0xFF2F54D6);
 
 ThemeData tema(Brightness brilho) => ThemeData(

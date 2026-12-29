@@ -138,9 +138,11 @@ class _DashboardState extends State<Dashboard> {
                     titulo: 'Resumo mensal',
                     filho: TabelaMensal(registros: regsPeriodo),
                   ),
-                  _Amplitude(resumoMensal(regsPeriodo)),
-                  _PctMarcadores(resumoMensal(regsPeriodo)),
-                  _TreinoMensal(resumoMensal(regsPeriodo)),
+                  LadoALado([
+                    _Amplitude(resumoMensal(regsPeriodo)),
+                    _PctMarcadores(resumoMensal(regsPeriodo)),
+                    _TreinoMensal(resumoMensal(regsPeriodo)),
+                  ]),
                 ]),
                 _Aba([_Calendario(janela)]),
                 _Aba([_Marcadores(analisarMarcadores(janela), janela.length)]),
@@ -169,7 +171,7 @@ class _Aba extends StatelessWidget {
     children: [
       Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1100),
+          constraints: const BoxConstraints(maxWidth: 1500),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: filhos,
@@ -337,105 +339,97 @@ class _GraficoTreino extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return Column(
-      children: [
-        Cartao(
-          titulo: 'Dor no treino',
-          subtitulo: 'Média dos últimos 5 e 20 treinos.',
-          legenda: const [
-            (_corTreino, 'Últimos 5'),
-            (_corTreinoLongo, 'Últimos 20'),
-          ],
-          filho: grafico(
-            200,
-            (dias.length, dias.lastOrNull?.data, cs.brightness),
-            (c, s) {
-              final m = Moldura(s, minY: 0, maxY: 10, n: dias.length);
-              m.grade(
-                c,
-                cs.outlineVariant.withValues(alpha: .5),
-                cs.onSurfaceVariant,
-                const [0, 2, 4, 6, 8, 10],
-              );
-              Offset? p(int i, double? v) =>
-                  v == null ? null : Offset(m.x(i), m.y(v));
-              linha(
-                c,
-                [
-                  for (var i = 0; i < dias.length; i++)
-                    p(i, dias[i].treinoCurta),
-                ],
-                _corTreino,
-                2,
-                conectar: true,
-              );
-              linha(
-                c,
-                [
-                  for (var i = 0; i < dias.length; i++)
-                    p(i, dias[i].treinoLonga),
-                ],
-                _corTreinoLongo,
-                3,
-                conectar: true,
-              );
-              m.rotulosX(c, _rotulosMes(dias), cs.onSurfaceVariant);
-            },
-          ),
+    return LadoALado([
+      Cartao(
+        titulo: 'Dor no treino',
+        subtitulo: 'Média dos últimos 5 e 20 treinos.',
+        legenda: const [
+          (_corTreino, 'Últimos 5'),
+          (_corTreinoLongo, 'Últimos 20'),
+        ],
+        filho: grafico(
+          200,
+          (dias.length, dias.lastOrNull?.data, cs.brightness),
+          (c, s) {
+            final m = Moldura(s, minY: 0, maxY: 10, n: dias.length);
+            m.grade(
+              c,
+              cs.outlineVariant.withValues(alpha: .5),
+              cs.onSurfaceVariant,
+              const [0, 2, 4, 6, 8, 10],
+            );
+            Offset? p(int i, double? v) =>
+                v == null ? null : Offset(m.x(i), m.y(v));
+            linha(
+              c,
+              [for (var i = 0; i < dias.length; i++) p(i, dias[i].treinoCurta)],
+              _corTreino,
+              2,
+              conectar: true,
+            );
+            linha(
+              c,
+              [for (var i = 0; i < dias.length; i++) p(i, dias[i].treinoLonga)],
+              _corTreinoLongo,
+              3,
+              conectar: true,
+            );
+            m.rotulosX(c, _rotulosMes(dias), cs.onSurfaceVariant);
+          },
         ),
-        Cartao(
-          titulo: 'Treinos por semana',
-          subtitulo: 'Média de 14 e de 28 dias.',
-          legenda: const [
-            (Color(0xFFB2B2B2), '14 dias'),
-            (Color(0xFF727272), '28 dias'),
-          ],
-          filho: grafico(
-            160,
-            (dias.length, dias.lastOrNull?.data, cs.brightness),
-            (c, s) {
-              final maxY = math.max(
-                4.0,
-                dias
-                    .map((d) => d.treinosSemanaCurta ?? 0)
-                    .fold(0.0, math.max)
-                    .ceilToDouble(),
-              );
-              final m = Moldura(s, minY: 0, maxY: maxY, n: dias.length);
-              m.grade(
-                c,
-                cs.outlineVariant.withValues(alpha: .5),
-                cs.onSurfaceVariant,
-                [for (var v = 0; v <= maxY; v += 2) v],
-              );
-              Offset? p(int i, double? v) =>
-                  v == null ? null : Offset(m.x(i), m.y(v));
-              linha(
-                c,
-                [
-                  for (var i = 0; i < dias.length; i++)
-                    p(i, dias[i].treinosSemanaCurta),
-                ],
-                const Color(0xFFB2B2B2),
-                1.5,
-                conectar: true,
-              );
-              linha(
-                c,
-                [
-                  for (var i = 0; i < dias.length; i++)
-                    p(i, dias[i].treinosSemanaLonga),
-                ],
-                const Color(0xFF727272),
-                3,
-                conectar: true,
-              );
-              m.rotulosX(c, _rotulosMes(dias), cs.onSurfaceVariant);
-            },
-          ),
+      ),
+      Cartao(
+        titulo: 'Treinos por semana',
+        subtitulo: 'Média de 14 e de 28 dias.',
+        legenda: const [
+          (Color(0xFFB2B2B2), '14 dias'),
+          (Color(0xFF727272), '28 dias'),
+        ],
+        filho: grafico(
+          160,
+          (dias.length, dias.lastOrNull?.data, cs.brightness),
+          (c, s) {
+            final maxY = math.max(
+              4.0,
+              dias
+                  .map((d) => d.treinosSemanaCurta ?? 0)
+                  .fold(0.0, math.max)
+                  .ceilToDouble(),
+            );
+            final m = Moldura(s, minY: 0, maxY: maxY, n: dias.length);
+            m.grade(
+              c,
+              cs.outlineVariant.withValues(alpha: .5),
+              cs.onSurfaceVariant,
+              [for (var v = 0; v <= maxY; v += 2) v],
+            );
+            Offset? p(int i, double? v) =>
+                v == null ? null : Offset(m.x(i), m.y(v));
+            linha(
+              c,
+              [
+                for (var i = 0; i < dias.length; i++)
+                  p(i, dias[i].treinosSemanaCurta),
+              ],
+              const Color(0xFFB2B2B2),
+              1.5,
+              conectar: true,
+            );
+            linha(
+              c,
+              [
+                for (var i = 0; i < dias.length; i++)
+                  p(i, dias[i].treinosSemanaLonga),
+              ],
+              const Color(0xFF727272),
+              3,
+              conectar: true,
+            );
+            m.rotulosX(c, _rotulosMes(dias), cs.onSurfaceVariant);
+          },
         ),
-      ],
-    );
+      ),
+    ]);
   }
 }
 
@@ -870,192 +864,189 @@ class _Marcadores extends StatelessWidget {
       ],
     ].whereType<double>().fold(1.0, (m, v) => math.max(m, v.abs()));
     final escala = (lim + 0.5).ceilToDouble();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Cartao(
-          titulo: 'Efeito de cada marcador na dor máxima',
-          subtitulo: 'Pontos de dor a mais nos dias com o marcador, descontada a tendência (média de 28 dias). Traço = intervalo de confiança de 95%.',
-          legenda: const [
-            (_corMm28, 'Mesmo dia'),
-            (Color(0xFFE88A8A), 'Dia seguinte'),
-          ],
-          filho: Column(
-            children: [
-              for (final e in efeitos)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Row(
-                    children: [
-                      SizedBox(
-                        width: 120,
-                        child: Text(
-                          '${e.nome}\n${e.dias} dias',
-                          style: t.bodySmall,
-                        ),
+    return LadoALado([
+      Cartao(
+        titulo: 'Efeito de cada marcador na dor máxima',
+        subtitulo: 'Pontos de dor a mais nos dias com o marcador, descontada a tendência (média de 28 dias). Traço = intervalo de confiança de 95%.',
+        legenda: const [
+          (_corMm28, 'Mesmo dia'),
+          (Color(0xFFE88A8A), 'Dia seguinte'),
+        ],
+        filho: Column(
+          children: [
+            for (final e in efeitos)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 120,
+                      child: Text(
+                        '${e.nome}\n${e.dias} dias',
+                        style: t.bodySmall,
                       ),
-                      Expanded(
-                        child: grafico(
-                          44,
-                          (e.mesmoDia, e.diaSeguinte, escala, cs.brightness),
-                          (c, s) {
-                            double x(double v) =>
-                                s.width / 2 + v / escala * (s.width / 2 - 8);
-                            c.drawLine(
-                              Offset(x(0), 0),
-                              Offset(x(0), s.height),
-                              Paint()
-                                ..color = cs.outline
-                                ..strokeWidth = 1,
-                            );
-                            void ponto(
-                              double? v,
-                              (double, double)? ic,
-                              double y,
-                              Color cor,
-                            ) {
-                              if (v == null) return;
-                              if (ic != null) {
-                                c.drawLine(
-                                  Offset(x(ic.$1), y),
-                                  Offset(x(ic.$2), y),
-                                  Paint()
-                                    ..color = cor
-                                    ..strokeWidth = 2,
-                                );
-                              }
-                              c.drawCircle(
-                                Offset(x(v), y),
-                                5,
-                                Paint()..color = cor,
-                              );
-                              texto_(
-                                c,
-                                _sinal(v),
-                                Offset(x(v), y - 11),
-                                cs.onSurface,
-                                alinhar: 0,
-                                tamanho: 9,
+                    ),
+                    Expanded(
+                      child: grafico(
+                        44,
+                        (e.mesmoDia, e.diaSeguinte, escala, cs.brightness),
+                        (c, s) {
+                          double x(double v) =>
+                              s.width / 2 + v / escala * (s.width / 2 - 8);
+                          c.drawLine(
+                            Offset(x(0), 0),
+                            Offset(x(0), s.height),
+                            Paint()
+                              ..color = cs.outline
+                              ..strokeWidth = 1,
+                          );
+                          void ponto(
+                            double? v,
+                            (double, double)? ic,
+                            double y,
+                            Color cor,
+                          ) {
+                            if (v == null) return;
+                            if (ic != null) {
+                              c.drawLine(
+                                Offset(x(ic.$1), y),
+                                Offset(x(ic.$2), y),
+                                Paint()
+                                  ..color = cor
+                                  ..strokeWidth = 2,
                               );
                             }
+                            c.drawCircle(
+                              Offset(x(v), y),
+                              5,
+                              Paint()..color = cor,
+                            );
+                            texto_(
+                              c,
+                              _sinal(v),
+                              Offset(x(v), y - 11),
+                              cs.onSurface,
+                              alinhar: 0,
+                              tamanho: 9,
+                            );
+                          }
 
-                            ponto(
-                              e.mesmoDia,
-                              e.icMesmoDia,
-                              s.height * 0.42,
-                              _corMm28,
-                            );
-                            ponto(
-                              e.diaSeguinte,
-                              e.icDiaSeguinte,
-                              s.height * 0.85,
-                              const Color(0xFFE88A8A),
-                            );
-                          },
-                        ),
+                          ponto(
+                            e.mesmoDia,
+                            e.icMesmoDia,
+                            s.height * 0.42,
+                            _corMm28,
+                          );
+                          ponto(
+                            e.diaSeguinte,
+                            e.icDiaSeguinte,
+                            s.height * 0.85,
+                            const Color(0xFFE88A8A),
+                          );
+                        },
                       ),
+                    ),
+                  ],
+                ),
+              ),
+            Row(
+              children: [
+                const SizedBox(width: 120),
+                Expanded(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(_sinal(-escala), style: t.labelSmall),
+                      Text('0', style: t.labelSmall),
+                      Text(_sinal(escala), style: t.labelSmall),
                     ],
                   ),
                 ),
-              Row(
-                children: [
-                  const SizedBox(width: 120),
-                  Expanded(
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(_sinal(-escala), style: t.labelSmall),
-                        Text('0', style: t.labelSmall),
-                        Text(_sinal(escala), style: t.labelSmall),
-                      ],
+              ],
+            ),
+          ],
+        ),
+      ),
+      Cartao(
+        titulo: 'Detalhe por marcador',
+        filho: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: DataTable(
+            columnSpacing: 16,
+            columns: const [
+              DataColumn(label: Text('Marcador')),
+              DataColumn(label: Text('Dias'), numeric: true),
+              DataColumn(label: Text('Mesmo dia'), numeric: true),
+              DataColumn(label: Text('IC 95%')),
+              DataColumn(label: Text('Dia seguinte'), numeric: true),
+              DataColumn(label: Text('IC 95%')),
+              DataColumn(label: Text('Dias só\ncom ele'), numeric: true),
+              DataColumn(label: Text('Efeito só\ncom ele'), numeric: true),
+            ],
+            rows: [
+              for (final e in efeitos)
+                DataRow(
+                  cells: [
+                    DataCell(Text(e.nome)),
+                    DataCell(Text('${e.dias}')),
+                    DataCell(Text(_sinal(e.mesmoDia))),
+                    DataCell(
+                      Text(
+                        e.icMesmoDia == null
+                            ? '–'
+                            : '${_sinal(e.icMesmoDia!.$1)} a ${_sinal(e.icMesmoDia!.$2)}',
+                      ),
                     ),
-                  ),
-                ],
-              ),
+                    DataCell(Text(_sinal(e.diaSeguinte))),
+                    DataCell(
+                      Text(
+                        e.icDiaSeguinte == null
+                            ? '–'
+                            : '${_sinal(e.icDiaSeguinte!.$1)} a ${_sinal(e.icDiaSeguinte!.$2)}',
+                      ),
+                    ),
+                    DataCell(Text('${e.diasSo}')),
+                    DataCell(Text(_sinal(e.efeitoSo))),
+                  ],
+                ),
             ],
           ),
         ),
-        Cartao(
-          titulo: 'Detalhe por marcador',
-          filho: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: DataTable(
-              columnSpacing: 16,
-              columns: const [
-                DataColumn(label: Text('Marcador')),
-                DataColumn(label: Text('Dias'), numeric: true),
-                DataColumn(label: Text('Mesmo dia'), numeric: true),
-                DataColumn(label: Text('IC 95%')),
-                DataColumn(label: Text('Dia seguinte'), numeric: true),
-                DataColumn(label: Text('IC 95%')),
-                DataColumn(label: Text('Dias só\ncom ele'), numeric: true),
-                DataColumn(label: Text('Efeito só\ncom ele'), numeric: true),
-              ],
-              rows: [
-                for (final e in efeitos)
-                  DataRow(
-                    cells: [
-                      DataCell(Text(e.nome)),
-                      DataCell(Text('${e.dias}')),
-                      DataCell(Text(_sinal(e.mesmoDia))),
-                      DataCell(
-                        Text(
-                          e.icMesmoDia == null
-                              ? '–'
-                              : '${_sinal(e.icMesmoDia!.$1)} a ${_sinal(e.icMesmoDia!.$2)}',
-                        ),
-                      ),
-                      DataCell(Text(_sinal(e.diaSeguinte))),
-                      DataCell(
-                        Text(
-                          e.icDiaSeguinte == null
-                              ? '–'
-                              : '${_sinal(e.icDiaSeguinte!.$1)} a ${_sinal(e.icDiaSeguinte!.$2)}',
-                        ),
-                      ),
-                      DataCell(Text('${e.diasSo}')),
-                      DataCell(Text(_sinal(e.efeitoSo))),
-                    ],
-                  ),
-              ],
-            ),
+      ),
+      Cartao(
+        titulo: 'Por número de marcadores no dia',
+        filho: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: DataTable(
+            columnSpacing: 16,
+            columns: const [
+              DataColumn(label: Text('Nº')),
+              DataColumn(label: Text('Dias'), numeric: true),
+              DataColumn(label: Text('Média da dor'), numeric: true),
+              DataColumn(label: Text('Desvio vs\ntendência'), numeric: true),
+            ],
+            rows: [
+              for (final l in a.porQuantidade)
+                DataRow(
+                  cells: [
+                    DataCell(Text('${l.quantidade}')),
+                    DataCell(Text('${l.dias}')),
+                    DataCell(Text(l.mediaDor?.toStringAsFixed(1) ?? '–')),
+                    DataCell(Text(_sinal(l.desvioMedio))),
+                  ],
+                ),
+            ],
           ),
         ),
-        Cartao(
-          titulo: 'Por número de marcadores no dia',
-          filho: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: DataTable(
-              columnSpacing: 16,
-              columns: const [
-                DataColumn(label: Text('Nº')),
-                DataColumn(label: Text('Dias'), numeric: true),
-                DataColumn(label: Text('Média da dor'), numeric: true),
-                DataColumn(label: Text('Desvio vs\ntendência'), numeric: true),
-              ],
-              rows: [
-                for (final l in a.porQuantidade)
-                  DataRow(
-                    cells: [
-                      DataCell(Text('${l.quantidade}')),
-                      DataCell(Text('${l.dias}')),
-                      DataCell(Text(l.mediaDor?.toStringAsFixed(1) ?? '–')),
-                      DataCell(Text(_sinal(l.desvioMedio))),
-                    ],
-                  ),
-              ],
-            ),
-          ),
-        ),
-        Text(
-          'Autocorrelação de 1 dia: ${a.autocorrelacao?.toStringAsFixed(2) ?? '–'} (fator do IC ${a.fator.toStringAsFixed(2)}).\n\n'
-          'Como ler: dados observacionais de uma pessoa; associação não é causa. A dor de um dia pode piorar o sono '
-          'ou aumentar o estresse percebido (causalidade reversa). Marcadores podem ocorrer juntos: veja o efeito só com '
-          'o marcador. Dias seguidos não são independentes, por isso o intervalo é corrigido pela autocorrelação.',
-          style: t.bodySmall,
-        ),
-      ],
-    );
+      ),
+      Text(
+        'Autocorrelação de 1 dia: ${a.autocorrelacao?.toStringAsFixed(2) ?? '–'} (fator do IC ${a.fator.toStringAsFixed(2)}).\n\n'
+        'Como ler: dados observacionais de uma pessoa; associação não é causa. A dor de um dia pode piorar o sono '
+        'ou aumentar o estresse percebido (causalidade reversa). Marcadores podem ocorrer juntos: veja o efeito só com '
+        'o marcador. Dias seguidos não são independentes, por isso o intervalo é corrigido pela autocorrelação.',
+        style: t.bodySmall,
+      ),
+    ]);
   }
 }
 
@@ -1074,109 +1065,100 @@ class _Remedios extends StatelessWidget {
     ];
     final com = dias.where((d) => d.registro != null).toList();
     final mediaDip = media([for (final d in com) d.dipirona.toDouble()]);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Cartao(
-          titulo: 'Dipirona e dor',
-          subtitulo: 'Barras = dipirona (mg, escala à direita); linha = média de 7 dias da dor; faixas = outros remédios.',
-          legenda: [
-            (const Color(0xFFF2B880), 'Dipirona'),
-            (_corMm7, 'Dor (média 7 dias)'),
-            for (final o in outros) (o.$3, o.$2),
-          ],
-          filho: grafico(
-            260,
-            (dias.length, dias.lastOrNull?.data, cs.brightness),
-            (c, s) {
-              final maxMg = math
-                  .max(2000, dias.map((d) => d.dipirona).fold(0, math.max))
-                  .toDouble();
-              final m = Moldura(
-                s,
-                minY: 0,
-                maxY: 12.4,
-                n: dias.length,
-                dir: 34,
-              );
-              m.grade(
+    return LadoALado([
+      Cartao(
+        titulo: 'Dipirona e dor',
+        subtitulo: 'Barras = dipirona (mg, escala à direita); linha = média de 7 dias da dor; faixas = outros remédios.',
+        legenda: [
+          (const Color(0xFFF2B880), 'Dipirona'),
+          (_corMm7, 'Dor (média 7 dias)'),
+          for (final o in outros) (o.$3, o.$2),
+        ],
+        filho: grafico(
+          260,
+          (dias.length, dias.lastOrNull?.data, cs.brightness),
+          (c, s) {
+            final maxMg = math
+                .max(2000, dias.map((d) => d.dipirona).fold(0, math.max))
+                .toDouble();
+            final m = Moldura(s, minY: 0, maxY: 12.4, n: dias.length, dir: 34);
+            m.grade(
+              c,
+              cs.outlineVariant.withValues(alpha: .5),
+              cs.onSurfaceVariant,
+              const [0, 2, 4, 6, 8, 10],
+            );
+            for (final v in [0.0, maxMg / 2, maxMg]) {
+              texto_(
                 c,
-                cs.outlineVariant.withValues(alpha: .5),
+                '${v.round()}',
+                Offset(m.area.right + 3, m.y(v / maxMg * 10)),
                 cs.onSurfaceVariant,
-                const [0, 2, 4, 6, 8, 10],
+                tamanho: 9,
               );
-              for (final v in [0.0, maxMg / 2, maxMg]) {
-                texto_(
-                  c,
-                  '${v.round()}',
-                  Offset(m.area.right + 3, m.y(v / maxMg * 10)),
-                  cs.onSurfaceVariant,
-                  tamanho: 9,
+            }
+            final w = math.max(1.0, m.larguraDia() * 0.7);
+            for (var i = 0; i < dias.length; i++) {
+              final d = dias[i];
+              if (d.dipirona > 0) {
+                c.drawRect(
+                  Rect.fromLTRB(
+                    m.x(i) - w / 2,
+                    m.y(d.dipirona / maxMg * 10),
+                    m.x(i) + w / 2,
+                    m.y(0),
+                  ),
+                  Paint()..color = const Color(0xFFF2B880),
                 );
               }
-              final w = math.max(1.0, m.larguraDia() * 0.7);
-              for (var i = 0; i < dias.length; i++) {
-                final d = dias[i];
-                if (d.dipirona > 0) {
-                  c.drawRect(
-                    Rect.fromLTRB(
-                      m.x(i) - w / 2,
-                      m.y(d.dipirona / maxMg * 10),
-                      m.x(i) + w / 2,
-                      m.y(0),
-                    ),
-                    Paint()..color = const Color(0xFFF2B880),
+              for (var k = 0; k < outros.length; k++) {
+                if (d.registro?[outros[k].$1] == true) {
+                  losango(
+                    c,
+                    Offset(m.x(i), m.y(10.8 + k * 0.7)),
+                    math.min(4.5, math.max(2, w / 2)),
+                    outros[k].$3,
                   );
                 }
-                for (var k = 0; k < outros.length; k++) {
-                  if (d.registro?[outros[k].$1] == true) {
-                    losango(
-                      c,
-                      Offset(m.x(i), m.y(10.8 + k * 0.7)),
-                      math.min(4.5, math.max(2, w / 2)),
-                      outros[k].$3,
-                    );
-                  }
-                }
               }
-              linha(
-                c,
-                [
-                  for (var i = 0; i < dias.length; i++)
-                    dias[i].mmCurta == null
-                        ? null
-                        : Offset(m.x(i), m.y(dias[i].mmCurta!)),
-                ],
-                _corMm7,
-                2,
-                conectar: true,
-              );
-              m.rotulosX(
-                c,
-                dias.length <= 31 ? _rotulosDia(dias, 5) : _rotulosMes(dias),
-                cs.onSurfaceVariant,
-              );
-            },
-          ),
+            }
+            linha(
+              c,
+              [
+                for (var i = 0; i < dias.length; i++)
+                  dias[i].mmCurta == null
+                      ? null
+                      : Offset(m.x(i), m.y(dias[i].mmCurta!)),
+              ],
+              _corMm7,
+              2,
+              conectar: true,
+            );
+            m.rotulosX(
+              c,
+              dias.length <= 31 ? _rotulosDia(dias, 5) : _rotulosMes(dias),
+              cs.onSurfaceVariant,
+            );
+          },
         ),
-        Cartao(
-          titulo: 'No período',
-          filho: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+      ),
+      Cartao(
+        titulo: 'No período',
+        filho: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Dipirona: média de ${mediaDip?.round() ?? 0} mg por dia; usada em ${com.where((d) => d.dipirona > 0).length} de ${com.length} dias.',
+              style: t.bodyMedium,
+            ),
+            for (final o in outros)
               Text(
-                'Dipirona: média de ${mediaDip?.round() ?? 0} mg por dia; usada em ${com.where((d) => d.dipirona > 0).length} de ${com.length} dias.',
+                '${o.$2}: ${com.where((d) => d.registro?[o.$1] == true).length} dias.',
                 style: t.bodyMedium,
               ),
-              for (final o in outros)
-                Text(
-                  '${o.$2}: ${com.where((d) => d.registro?[o.$1] == true).length} dias.',
-                  style: t.bodyMedium,
-                ),
-            ],
-          ),
+          ],
         ),
-      ],
-    );
+      ),
+    ]);
   }
 }

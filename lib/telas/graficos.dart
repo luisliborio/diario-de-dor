@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../tema.dart';
+
 /// Pequenas peças de desenho usadas pelos gráficos do dashboard.
 
 class Cartao extends StatelessWidget {
@@ -237,3 +239,39 @@ Widget grafico(
     child: CustomPaint(painter: Pintor(desenhar, chave)),
   ),
 );
+
+/// Cartões em pares quando há largura; um embaixo do outro no celular. Se
+/// sobrar um, ele ocupa a linha inteira.
+class LadoALado extends StatelessWidget {
+  const LadoALado(this.cartoes, {super.key});
+  final List<Widget> cartoes;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, l) {
+      if (l.maxWidth < larguraComputador - 100) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: cartoes,
+        );
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < cartoes.length; i += 2)
+            if (i + 1 == cartoes.length)
+              cartoes[i]
+            else
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: cartoes[i]),
+                  const SizedBox(width: 12),
+                  Expanded(child: cartoes[i + 1]),
+                ],
+              ),
+        ],
+      );
+    },
+  );
+}

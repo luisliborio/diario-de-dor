@@ -7,6 +7,7 @@ import '../dados/fabrica_io.dart'
 import '../dados/registro.dart';
 import '../dados/remoto.dart';
 import '../lembrete.dart';
+import '../tema.dart';
 import 'ajustes_extra.dart';
 import 'dashboard.dart';
 import 'importar.dart';
@@ -23,6 +24,7 @@ class Casca extends StatefulWidget {
 
 class _CascaState extends State<Casca> with WidgetsBindingObserver {
   Diario? _diario;
+  late String _banco;
   int _aba = 0;
 
   @override
@@ -34,8 +36,8 @@ class _CascaState extends State<Casca> with WidgetsBindingObserver {
 
   Future<void> _abrir() async {
     final cliente = Supabase.instance.client;
-    final usuario = cliente.auth.currentUser!.id;
-    final db = await abrirBancoLocal('diario_$usuario.db');
+    _banco = 'diario_${cliente.auth.currentUser!.id}.db';
+    final db = await abrirBancoLocal(_banco);
     final diario = Diario(db, RemotoSupabase(cliente));
     await diario.carregar();
     if (!mounted) return;
@@ -68,6 +70,48 @@ class _CascaState extends State<Casca> with WidgetsBindingObserver {
     Lembrete.reprogramar(registrados);
   }
 
+  /// Sai da conta. No navegador, apaga também a cópia local dos dados.
+  Future<void> _sair() async {
+    final diario = _diario!;
+    final banco = _banco;
+    final auth = Supabase.instance.client.auth;
+    if (apagarAoSair) {
+      await diario.sincronizar();
+      if (!mounted) return;
+      if (diario.pendentes > 0) {
+        final sair = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Sair sem enviar tudo?'),
+            content: Text(
+              'Dias que ainda não foram enviados: ${diario.pendentes}. '
+              'Ao sair, os dados deste navegador são apagados e essas '
+              'mudanças se perdem. Verifique a conexão antes.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Ficar'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Sair mesmo assim'),
+              ),
+            ],
+          ),
+        );
+        if (sair != true) return;
+      }
+      await diario.apagarLocal();
+      try {
+        // Os dados já foram apagados; aqui some o arquivo vazio. Outra aba
+        // aberta pode segurar o arquivo, e isso não deve impedir a saída.
+        await apagarBancoLocal(banco).timeout(const Duration(seconds: 3));
+      } catch (_) {}
+    }
+    await auth.signOut();
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
@@ -90,40 +134,87 @@ class _CascaState extends State<Casca> with WidgetsBindingObserver {
     if (diario == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
+    final tela = switch (_aba) {
+      0 => TelaRegistro(diario: diario),
+      1 => ListenableBuilder(
+        listenable: diario,
+        builder: (context, _) => Dashboard(
+          registros: diario.dias.values,
+          parametros: diario.parametros,
+        ),
+      ),
+      _ => _Ajustes(diario: diario, aoSair: _sair),
+    };
+    return MolduraDoApp(
+      aba: _aba,
+      aoMudar: (i) => setState(() => _aba = i),
+      child: tela,
+    );
+  }
+}
+
+const _abas = [
+  (Icons.edit_note, 'Registro'),
+  (Icons.insights, 'Dashboard'),
+  (Icons.settings_outlined, 'Ajustes'),
+];
+
+/// O menu em volta das telas: embaixo no celular, ao lado no computador.
+class MolduraDoApp extends StatelessWidget {
+  const MolduraDoApp({
+    super.key,
+    required this.aba,
+    required this.aoMudar,
+    required this.child,
+  });
+  final int aba;
+  final ValueChanged<int> aoMudar;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.sizeOf(context).width < larguraComputador) {
+      return Scaffold(
+        body: SafeArea(bottom: false, child: child),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: aba,
+          onDestinationSelected: aoMudar,
+          destinations: [
+            for (final (icone, nome) in _abas)
+              NavigationDestination(icon: Icon(icone), label: nome),
+          ],
+        ),
+      );
+    }
     return Scaffold(
       body: SafeArea(
-        bottom: false,
-        child: switch (_aba) {
-          0 => TelaRegistro(diario: diario),
-          1 => ListenableBuilder(
-            listenable: diario,
-            builder: (context, _) => Dashboard(
-              registros: diario.dias.values,
-              parametros: diario.parametros,
+        child: Row(
+          children: [
+            NavigationRail(
+              selectedIndex: aba,
+              onDestinationSelected: aoMudar,
+              labelType: NavigationRailLabelType.all,
+              destinations: [
+                for (final (icone, nome) in _abas)
+                  NavigationRailDestination(
+                    icon: Icon(icone),
+                    label: Text(nome),
+                  ),
+              ],
             ),
-          ),
-          _ => _Ajustes(diario: diario),
-        },
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _aba,
-        onDestinationSelected: (i) => setState(() => _aba = i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.edit_note), label: 'Registro'),
-          NavigationDestination(icon: Icon(Icons.insights), label: 'Dashboard'),
-          NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
-            label: 'Ajustes',
-          ),
-        ],
+            const VerticalDivider(width: 1),
+            Expanded(child: child),
+          ],
+        ),
       ),
     );
   }
 }
 
 class _Ajustes extends StatelessWidget {
-  const _Ajustes({required this.diario});
+  const _Ajustes({required this.diario, required this.aoSair});
   final Diario diario;
+  final Future<void> Function() aoSair;
 
   @override
   Widget build(BuildContext context) {
@@ -132,9 +223,14 @@ class _Ajustes extends StatelessWidget {
       listenable: diario,
       builder: (context, _) {
         final total = diario.dias.values.where((r) => r.registrado).length;
-        final pendentes = diario.dias.values.where((r) => r.pendente).length;
+        final pendentes = diario.pendentes;
+        // Em telas largas, a lista fica centralizada.
+        final sobra = MediaQuery.sizeOf(context).width - larguraComputador;
         return ListView(
-          padding: const EdgeInsets.all(8),
+          padding: EdgeInsets.symmetric(
+            vertical: 8,
+            horizontal: 8 + (sobra > 0 ? sobra / 2 : 0),
+          ),
           children: [
             ListTile(title: const Text('Conta'), subtitle: Text(email)),
             ListTile(
@@ -196,7 +292,7 @@ class _Ajustes extends StatelessWidget {
             ListTile(
               leading: const Icon(Icons.logout),
               title: const Text('Sair'),
-              onTap: () => Supabase.instance.client.auth.signOut(),
+              onTap: aoSair,
             ),
           ],
         );
