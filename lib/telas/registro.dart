@@ -7,6 +7,7 @@ import '../campos.dart';
 import '../dados/diario.dart';
 import '../dados/registro.dart';
 import '../tema.dart';
+import 'escala.dart';
 
 const _semana = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const _meses = [
@@ -453,12 +454,8 @@ class _Bloco extends StatelessWidget {
     } else if (unico?.tipo == TipoCampo.escalaOpcional) {
       cabecalho = const SizedBox.shrink();
     } else {
-      final escolhido =
-          unico?.tipo == TipoCampo.escala && registro[unico!.id] != null
-          ? 'escolhido: ${registro[unico.id]}'
-          : unico?.tipo == TipoCampo.escala
-          ? 'toque um número'
-          : unico?.unidade ?? '';
+      final escala = unico?.tipo == TipoCampo.escala;
+      final preenchida = escala && registro[unico!.id] != null;
       cabecalho = Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: Row(
@@ -469,10 +466,26 @@ class _Bloco extends StatelessWidget {
                 style: t.titleMedium?.copyWith(fontWeight: FontWeight.w600),
               ),
             ),
-            Text(
-              escolhido,
-              style: t.bodySmall?.copyWith(color: cores.onSurfaceVariant),
-            ),
+            if (preenchida)
+              InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: () => aoAlterar(unico.id, null),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  child: Text(
+                    'limpar',
+                    style: t.bodySmall?.copyWith(color: cores.primary),
+                  ),
+                ),
+              )
+            else
+              Text(
+                escala ? 'toque ou arraste' : unico?.unidade ?? '',
+                style: t.bodySmall?.copyWith(color: cores.onSurfaceVariant),
+              ),
           ],
         ),
       );
@@ -501,8 +514,9 @@ class _Bloco extends StatelessWidget {
       }
       for (final c in campos.where((c) => c.tipo != TipoCampo.marcador)) {
         corpo.add(switch (c.tipo) {
-          TipoCampo.escala => _Escala(
-            id: c.id,
+          TipoCampo.escala => EscalaDor(
+            key: ValueKey('escala-${c.id}'),
+            rotulo: c.rotulo,
             valor: registro[c.id] as int?,
             aoEscolher: (v) => aoAlterar(c.id, v),
           ),
@@ -569,72 +583,6 @@ class _Bloco extends StatelessWidget {
   }
 }
 
-class _Escala extends StatelessWidget {
-  const _Escala({
-    required this.id,
-    required this.valor,
-    required this.aoEscolher,
-  });
-  final String id;
-  final int? valor;
-  final ValueChanged<int?> aoEscolher;
-
-  @override
-  Widget build(BuildContext context) {
-    final borda = Theme.of(context).colorScheme.onSurface;
-    return LayoutBuilder(
-      builder: (context, l) => _botoes(borda, l.maxWidth >= 440 ? 11 : 6),
-    );
-  }
-
-  Widget _botoes(Color borda, int porLinha) {
-    return GridView.count(
-      crossAxisCount: porLinha,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 8,
-      crossAxisSpacing: 8,
-      childAspectRatio: 1.05,
-      children: [
-        for (var i = 0; i <= 10; i++)
-          Semantics(
-            key: ValueKey('escala-$id-$i'),
-            button: true,
-            selected: valor == i,
-            label: 'Dor $i',
-            child: Opacity(
-              opacity: valor == null || valor == i ? 1 : 0.55,
-              child: Material(
-                color: coresDor[i],
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  side: BorderSide(
-                    color: valor == i ? borda : Colors.transparent,
-                    width: 3,
-                  ),
-                ),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(14),
-                  onTap: () => aoEscolher(valor == i ? null : i),
-                  child: Center(
-                    child: Text(
-                      '$i',
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF1B1F27),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
 class _EscalaOpcional extends StatefulWidget {
   const _EscalaOpcional({
     required this.campo,
@@ -680,8 +628,9 @@ class _EscalaOpcionalState extends State<_EscalaOpcional> {
               style: t.titleSmall,
             ),
           ),
-          _Escala(
-            id: widget.campo.id,
+          EscalaDor(
+            key: ValueKey('escala-${widget.campo.id}'),
+            rotulo: widget.campo.rotulo,
             valor: valor,
             aoEscolher: (v) => widget.aoAlterar(widget.campo.id, v),
           ),
