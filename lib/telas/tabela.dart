@@ -268,8 +268,8 @@ Widget _celula(ColorScheme cs, Campo c, Registro r, bool par) {
     TipoCampo.escalaOpcional when v is int => coresDor[v.clamp(0, 10)],
     // Quanto maior a dose, mais forte a cor (cheia a partir de 3 g).
     TipoCampo.numero when v is num && v > 0 => Color.lerp(
-      const Color(0xFFD5EEF1),
-      const Color(0xFF5DB7C2),
+      corDoseFraca,
+      corDoseForte,
       (v / 3000).clamp(0, 1).toDouble(),
     )!,
     _ => null,

@@ -12,7 +12,7 @@ enum TipoCampo {
   /// Escala de 0 a 10 que só aparece quando um interruptor está ligado.
   escalaOpcional,
 
-  /// Número com sugestões rápidas.
+  /// Número em barra; as opções são os pontos da barra.
   numero,
 
   /// Sim ou não.
@@ -106,7 +106,17 @@ const campos = <Campo>[
     rotulo: 'Dipirona',
     tipo: TipoCampo.numero,
     grupo: 'Dipirona',
-    opcoes: ['0', '500', '1000', '1500', '2000'],
+    opcoes: [
+      '0',
+      '500',
+      '1000',
+      '1500',
+      '2000',
+      '2500',
+      '3000',
+      '3500',
+      '4000',
+    ],
     unidade: 'mg',
     colunaPlanilha: 'Dipirona (mg)',
   ),
@@ -184,6 +194,10 @@ const campos = <Campo>[
     recolhido: true,
   ),
 ];
+
+/// Grupos de marcadores que aparecem como um painel único de opções, em vez de
+/// uma lista.
+const gruposEmPainel = {'Outros remédios'};
 
 /// Grupos na ordem em que aparecem na tela, cada um com seus campos.
 Map<String, List<Campo>> get gruposDeCampos {

@@ -11,9 +11,9 @@ import 'package:sembast/sembast_memory.dart';
 const _olhar = bool.fromEnvironment('OLHAR');
 
 /// Centro do número [n] na barra da dor máxima.
-Offset ponto(WidgetTester t, int n) {
-  final r = t.getRect(find.byKey(const ValueKey('escala-dor_maxima')));
-  return Offset(r.left + r.width * (n + 0.5) / 11, r.center.dy);
+Offset ponto(WidgetTester t, int n, {String id = 'dor_maxima', int de = 11}) {
+  final r = t.getRect(find.byKey(ValueKey('escala-$id')));
+  return Offset(r.left + r.width * (n + 0.5) / de, r.center.dy);
 }
 
 void main() {
@@ -88,7 +88,10 @@ void main() {
     t,
   ) async {
     await abrir(t);
-    final marca = find.byKey(const ValueKey('marca'));
+    final marca = find.descendant(
+      of: find.byKey(const ValueKey('escala-dor_maxima')),
+      matching: find.byKey(const ValueKey('marca')),
+    );
     expect(marca, findsNothing);
     await t.tapAt(ponto(t, 0));
     await t.pump();
@@ -128,6 +131,24 @@ void main() {
       await t.pump(const Duration(seconds: 3));
       await t.pumpAndSettle();
       await foto('3solto');
+      t.view.physicalSize = const Size(412 * 3, 1200 * 3);
+      await t.pump();
+      await t.tapAt(ponto(t, 3, id: 'dipirona_mg', de: 9));
+      await t.pump();
+      for (final x in [
+        'Sono inadequado',
+        'Dia atípico',
+        'Contexto do dia',
+        'Viagem',
+        'Treino novo / progressão',
+        'Dorflex',
+      ]) {
+        await t.tap(find.text(x));
+        await t.pump();
+      }
+      await t.pump(const Duration(seconds: 3));
+      await t.pumpAndSettle();
+      await foto('4tudo');
     });
   }
 
@@ -147,7 +168,47 @@ void main() {
     expect(r['sono_inadequado'], isTrue);
     expect(r['estresse_alto'], isTrue);
     expect(r['contexto'], ['Viagem', 'Aula']);
+    expect(find.text('2 marcados'), findsNWidgets(2));
+    await t.tap(find.text('Viagem'));
+    await t.tap(find.text('Dorflex'));
+    await t.pump();
+    expect(diario.dia('2026-12-13')['contexto'], ['Aula']);
+    expect(diario.dia('2026-12-13')['dorflex'], isTrue);
   });
+
+  testWidgets('dipirona na barra guarda miligramas', (t) async {
+    await abrir(t);
+    expect(find.text('nenhuma'), findsOneWidget);
+    await t.tapAt(ponto(t, 3, id: 'dipirona_mg', de: 9));
+    await t.pump();
+    expect(diario.dia('2026-12-13')['dipirona_mg'], 1500);
+    expect(find.text('1500 mg'), findsOneWidget);
+    await t.tapAt(ponto(t, 8, id: 'dipirona_mg', de: 9));
+    await t.pump();
+    expect(diario.dia('2026-12-13')['dipirona_mg'], 4000);
+    await t.tapAt(ponto(t, 0, id: 'dipirona_mg', de: 9));
+    await t.pump();
+    expect(diario.dia('2026-12-13')['dipirona_mg'], 0);
+  });
+
+  for (final (mg, g) in [(750, '0,75'), (5000, '5')]) {
+    testWidgets('dose antiga de $mg mg aparece e não é alterada', (t) async {
+      await abrir(t);
+      await t.runAsync(() => diario.alterar('2026-12-12', 'dipirona_mg', mg));
+      await t.tap(find.byTooltip('Dia anterior'));
+      await t.pump();
+      expect(find.text('$mg mg'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('escala-dipirona_mg')),
+          matching: find.text(g),
+        ),
+        findsOneWidget,
+      );
+      expect(diario.dia('2026-12-12')['dipirona_mg'], mg);
+      expect(t.takeException(), isNull);
+    });
+  }
 
   testWidgets('voltar um dia edita ontem, não hoje', (t) async {
     await abrir(t);

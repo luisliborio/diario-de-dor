@@ -8,6 +8,7 @@ import '../dados/diario.dart';
 import '../dados/registro.dart';
 import '../tema.dart';
 import 'escala.dart';
+import 'opcoes.dart';
 
 const _semana = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const _meses = [
@@ -482,10 +483,13 @@ class _Bloco extends StatelessWidget {
                 ),
               )
             else
-              Text(
-                escala ? 'toque ou arraste' : unico?.unidade ?? '',
-                style: t.bodySmall?.copyWith(color: cores.onSurfaceVariant),
-              ),
+              Text(switch (unico?.tipo) {
+                TipoCampo.escala => 'toque ou arraste',
+                TipoCampo.numero when registro[unico!.id] == 0 => 'nenhuma',
+                TipoCampo.numero =>
+                  '${registro[unico!.id]} ${unico.unidade ?? ''}',
+                _ => _contagem(),
+              }, style: t.bodySmall?.copyWith(color: cores.onSurfaceVariant)),
           ],
         ),
       );
@@ -498,23 +502,27 @@ class _Bloco extends StatelessWidget {
           .toList();
       if (marcadores.isNotEmpty) {
         corpo.add(
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final c in marcadores)
-                FilterChip(
-                  label: Text(c.rotulo),
-                  selected: registro[c.id] == true,
-                  onSelected: (v) => aoAlterar(c.id, v),
+          gruposEmPainel.contains(titulo)
+              ? PainelDeOpcoes(
+                  opcoes: [for (final c in marcadores) c.rotulo],
+                  marcada: (i) => registro[marcadores[i].id] == true,
+                  aoMudar: (i, v) => aoAlterar(marcadores[i].id, v),
+                )
+              : Column(
+                  children: [
+                    for (final c in marcadores)
+                      LinhaComLuz(
+                        rotulo: c.rotulo,
+                        ligada: registro[c.id] == true,
+                        aoMudar: (v) => aoAlterar(c.id, v),
+                      ),
+                  ],
                 ),
-            ],
-          ),
         );
       }
       for (final c in campos.where((c) => c.tipo != TipoCampo.marcador)) {
         corpo.add(switch (c.tipo) {
-          TipoCampo.escala => EscalaDor(
+          TipoCampo.escala => BarraDeslizante.dor(
             key: ValueKey('escala-${c.id}'),
             rotulo: c.rotulo,
             valor: registro[c.id] as int?,
@@ -532,21 +540,14 @@ class _Bloco extends StatelessWidget {
           ),
           TipoCampo.multipla => Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final o in c.opcoes)
-                  FilterChip(
-                    label: Text(o),
-                    selected: (registro[c.id] as List).contains(o),
-                    onSelected: (v) {
-                      final atual = List<String>.from(registro[c.id] as List);
-                      v ? atual.add(o) : atual.remove(o);
-                      aoAlterar(c.id, atual);
-                    },
-                  ),
-              ],
+            child: PainelDeOpcoes(
+              opcoes: c.opcoes,
+              marcada: (i) => (registro[c.id] as List).contains(c.opcoes[i]),
+              aoMudar: (i, v) {
+                final atual = List<String>.from(registro[c.id] as List);
+                v ? atual.add(c.opcoes[i]) : atual.remove(c.opcoes[i]);
+                aoAlterar(c.id, atual);
+              },
             ),
           ),
           TipoCampo.texto => _Texto(
@@ -572,9 +573,21 @@ class _Bloco extends StatelessWidget {
     );
   }
 
+  /// "2 marcados", ou nada.
+  String _contagem() {
+    var n = 0;
+    for (final c in campos) {
+      final v = registro[c.id];
+      if (v == true) n++;
+      if (v is List) n += v.length;
+    }
+    return n == 0 ? '' : '$n marcado${n == 1 ? '' : 's'}';
+  }
+
   String _resumo(Campo? c, bool aberto) {
     if (c == null) return '';
     final v = registro[c.id];
+    if (c.tipo == TipoCampo.multipla && aberto) return _contagem();
     if (c.tipo == TipoCampo.multipla && (v as List).isNotEmpty) {
       return v.join(', ');
     }
@@ -628,7 +641,7 @@ class _EscalaOpcionalState extends State<_EscalaOpcional> {
               style: t.titleSmall,
             ),
           ),
-          EscalaDor(
+          BarraDeslizante.dor(
             key: ValueKey('escala-${widget.campo.id}'),
             rotulo: widget.campo.rotulo,
             valor: valor,
@@ -640,7 +653,8 @@ class _EscalaOpcionalState extends State<_EscalaOpcional> {
   }
 }
 
-class _Numero extends StatefulWidget {
+/// Dose em barra: mostra gramas, guarda miligramas.
+class _Numero extends StatelessWidget {
   const _Numero({
     required this.campo,
     required this.valor,
@@ -650,91 +664,27 @@ class _Numero extends StatefulWidget {
   final int valor;
   final Future<void> Function(String, Object?) aoAlterar;
 
-  @override
-  State<_Numero> createState() => _NumeroState();
-}
-
-class _NumeroState extends State<_Numero> {
-  late final _ctrl = TextEditingController(
-    text: _ehOutro ? '${widget.valor}' : '',
-  );
-  late bool _outro = _ehOutro;
-
-  @override
-  void didUpdateWidget(_Numero old) {
-    super.didUpdateWidget(old);
-    // O valor mudou por fora (toque salvo ou dado vindo do banco).
-    if (old.valor != widget.valor) {
-      _outro = _ehOutro;
-      _ctrl.text = _outro ? '${widget.valor}' : '';
-    }
-  }
-
-  bool get _ehOutro => !widget.campo.opcoes.contains('${widget.valor}');
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
+  static String _gramas(int mg) => (mg / 1000)
+      .toString()
+      .replaceFirst(RegExp(r'\.0$'), '')
+      .replaceAll('.', ',');
 
   @override
   Widget build(BuildContext context) {
-    final u = widget.campo.unidade ?? '';
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final o in widget.campo.opcoes)
-              ChoiceChip(
-                label: Text(o == '0' ? 'Nenhuma' : o),
-                selected: !_outro && '${widget.valor}' == o,
-                onSelected: (_) {
-                  setState(() => _outro = false);
-                  widget.aoAlterar(widget.campo.id, int.parse(o));
-                },
-              ),
-            ChoiceChip(
-              label: const Text('Outro valor'),
-              selected: _outro,
-              onSelected: (_) => setState(() => _outro = true),
-            ),
-          ],
-        ),
-        if (_outro)
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 140,
-                  child: TextField(
-                    controller: _ctrl,
-                    autofocus: true,
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      suffixText: u,
-                      border: const OutlineInputBorder(),
-                    ),
-                    onSubmitted: _salvar,
-                    onTapOutside: (_) => _salvar(_ctrl.text),
-                  ),
-                ),
-              ],
-            ),
-          ),
+    final doses = [for (final o in campo.opcoes) int.parse(o)];
+    return BarraDeslizante(
+      key: ValueKey('escala-${campo.id}'),
+      rotulo: '${campo.rotulo}, em gramas',
+      numeros: [for (final d in doses) _gramas(d)],
+      cores: [
+        for (var i = 0; i < doses.length; i++)
+          Color.lerp(corDoseFraca, corDoseForte, i / (doses.length - 1))!,
       ],
+      // Uma dose antiga fora dos pontos da barra continua como está.
+      posicao: valor / (doses[1] - doses[0]),
+      textoAtual: _gramas(valor),
+      aoEscolher: (i) => aoAlterar(campo.id, doses[i]),
     );
-  }
-
-  void _salvar(String texto) {
-    final v = int.tryParse(texto.trim());
-    if (v != null && v >= 0 && v != widget.valor) {
-      widget.aoAlterar(widget.campo.id, v);
-    }
   }
 }
 

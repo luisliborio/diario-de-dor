@@ -15,6 +15,10 @@ const coresDor = <Color>[
   Color(0xFFF8696B),
 ];
 
+/// Cores da dose de dipirona, da mais fraca à mais forte, em toda a tela.
+const corDoseFraca = Color(0xFFD5EEF1);
+const corDoseForte = Color(0xFF5DB7C2);
+
 // Cores dos marcadores, usadas nos gráficos e na tabela de dados.
 const corSono = Color(0xFF6A3D9A);
 const corEmPe = Color(0xFFFF7F0E);
